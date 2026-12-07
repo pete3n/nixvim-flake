@@ -24,8 +24,8 @@ in
       src = pkgs.fetchFromGitHub {
         owner = "pete3n";
         repo = "ninjection.nvim";
-        rev = "b9a7edee02f4319228791bc30ba92e94ee15aee0";
-        hash = "sha256-+NghexUWfRsTLqpWTncXvmZMrFzB6xzHg65tcf8iiVI=";
+        rev = "90564ba7ddf1581919772bacebe6c1045a4e65dd";
+        hash = "sha256-7DXWXNwNH1/hlLZB7encXDLfJck9Uh8TVq0PKRUa1oA=";
       };
 
       dependencies = [
@@ -113,6 +113,8 @@ in
           		{ "<leader>pne", "<Plug>(NinjectionEdit)", desc = "ninject edit" },
           		{ "<leader>pnf", "<Plug>(NinjectionFormat)", desc = "ninject format" },
           		{ "<leader>pnv", "<Plug>(NinjectionSelect)", desc = "ninject select" },
+							{ "<leader>pnr", "<Plug>(NinjectionReplace)", desc = "ninject replace" },
+          		{ "<leader>pns", "<Plug>(NinjectionResolve)", desc = "ninject resolve" },
           		{ "<leader>pnr", "<Plug>(NinjectionReplace)", desc = "ninject replace" },
           		{ "<leader>puu", "<Plug>(NixPrefetchUpdate)", desc = "nix-prefetch update" },
           		{ "<leader>pub", "<Plug>(NixPrefetchUpdateBranch)", desc = "nix-prefetch update branch" },

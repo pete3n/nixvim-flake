@@ -111,7 +111,7 @@
               padding = 1;
             }
             {
-              header = "v26.05";
+              header = "v26.11";
               padding = 0;
             }
             {
