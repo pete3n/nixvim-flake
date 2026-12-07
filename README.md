@@ -6,7 +6,7 @@ popular navigation plugins.
 
 Please update your references accordingly
 
-## Status: Currently dogfooding nixos-26.05 and unstable
+## Status: Currently dogfooding nixos-26.11 and unstable
 
 ## Setup
 
