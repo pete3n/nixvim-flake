@@ -1,8 +1,9 @@
 # Nixvim Dev-shell Environment
 
 This is a Nix flake configuration for Neovim built with the [Nixvim project](https://github.com/nix-community/nixvim)
-It is fully configured with LSPs, linters, formatters, debuggers, styling, and
-popular navigation plugins.
+It is configured with LSPs, linters, formatters, debuggers, styling, and
+popular navigation plugins, with each language switched on or off as a whole
+(see [Choosing languages](#choosing-languages)).
 
 Please update your references accordingly
 
@@ -66,41 +67,82 @@ nix develop ./nixvim
 
 ## Language Support
 
----
-
-| Language   | LSP | Lint | Format | Debug |
-| ---------- | :-: | :--: | :----: | :---: |
-| ASM        | ✔  |      |   ✔   | ✔\*  |
-| C          | ✔  |  ✔  |   ✔   | ✔\*  |
-| Cmake      | ✔  |      |   ✔   |       |
-| C++        | ✔  |  ✔  |   ✔   | ✔\*  |
-| CSS        | ✔  |  ✔  |   ✔   |       |
-| Go         | ✔  |  ✔  |   ✔   |  ✔   |
-| HTML       | ✔  |  ✔  |   ✔   |       |
-| Lua        | ✔  |  ✔  |   ✔   |       |
-| JSON       | ✔  |  ✔  |   ✔   |       |
-| Markdown   | ✔  |  ✔  |   ✔   |       |
-| Nix        | ✔  |  ✔  |   ✔   |       |
-| Prisma     | ✔  |      |   ✔   |       |
-| Python     | ✔  |  ✔  |   ✔   |  ✔   |
-| Rust       | ✔  |  ✔  |   ✔   |  ✔   |
-| Shell      | ✔  |  ✔  |   ✔   | ✔\*  |
-| TypeScript | ✔  |  ✔  |   ✔   |       |
-| YAML       | ✔  |  ✔  |   ✔   |       |
-| Zig        | ✔  |      |   ✔   |  ✔   |
+Each language is switched on or off as a whole: its language server, formatter,
+linter, debugger and Treesitter grammars come and go together. Lua and Nix are
+on by default (Neovim is configured in Lua, Nixvim in Nix); everything else is
+opt-in, which keeps the default closure small.
 
 ---
 
-\*Debugging is with a GDB/LLDB/BASHDB wrapper through [nvim-gdb](https://github.com/sakhnik/nvim-gdb)
-I have been unable to get DAP working correctly for these languages.
+| Language                     | Option                   | Default | LSP | Lint | Format | Debug |
+| ---------------------------- | ------------------------ | :-----: | :-: | :--: | :----: | :---: |
+| Assembly                     | `language_support.asm`      |   off   | ✔  |      |   ✔   |  ✔   |
+| Bash / sh                    | `language_support.bash`     |   off   | ✔  |  ✔  |   ✔   | ✔\*  |
+| C / C++                      | `language_support.c`        |   off   | ✔  |  ✔  |   ✔   |  ✔   |
+| CMake                        | `language_support.cmake`    |   off   | ✔  |      |   ✔   |       |
+| Go                           | `language_support.go`       |   off   | ✔  |  ✔  |   ✔   |  ✔   |
+| JSON                         | `language_support.json`     |   off   | ✔  |      |   ✔   |       |
+| Lua                          | `language_support.lua`      |   on    | ✔  |  ✔  |   ✔   |       |
+| Make                         | `language_support.make`     |   off   |     |  ✔  |        |       |
+| Markdown                     | `language_support.markdown` |   off   | ✔  |  ✔  |   ✔   |       |
+| Nix                          | `language_support.nix`      |   on    | ✔  |  ✔  |   ✔   |       |
+| Python                       | `language_support.python`   |   off   | ✔  |  ✔  |   ✔   |  ✔   |
+| Rust                         | `language_support.rust`     |   off   | ✔  |  ✔  |   ✔   |  ✔   |
+| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   | ✔  |  ✔  |   ✔   |       |
+| YAML                         | `language_support.yaml`     |   off   | ✔  |  ✔  |   ✔   |       |
+| Zig                          | `language_support.zig`      |   off   | ✔  |      |   ✔   |  ✔   |
+
+---
+
+\*Bash ships `bashdb` for use from a terminal; it is not wired into DAP.
+
+Debugging for Python uses the project's own Python (from its venv or
+devShell) to run the program being debugged.
+
+### Choosing languages
+
+The flake provides two ready-made packages:
+
+- `packages.<system>.default`: Lua and Nix only
+- `packages.<system>.full`: every language, every debugger and every
+  Treesitter grammar (this is also what the Docker image ships)
+
+To pick your own set, extend the default package:
+
+```nix
+nixvim-flake.packages.${system}.default.extend {
+  language_support = {
+    go.enable = true;
+    rust.enable = true;
+    python = {
+      enable = true;
+      debug.enable = false; # Python without its debugger
+    };
+  };
+}
+```
+
+Other switches:
+
+- `language_support.debug.enable` (default `true`) sets the default for
+  every language's `debug.enable`. Set it to `false` to drop all debuggers;
+  a language's own `debug.enable` still wins, so you can turn debugging back
+  on for just one. With no debuggers enabled, the DAP plugins are left out
+  too.
+- `language_support.allGrammars` (default `false`) installs every Treesitter
+  grammar instead of just the base set plus the enabled languages' grammars.
+- `language_support.nix.nixd.nixosConfiguration` and
+  `language_support.nix.nixd.homeConfiguration` name the flake outputs nixd
+  should read NixOS / home-manager options from, e.g. `"my-laptop"` and
+  `"me@my-laptop"`.
+
+To bring the whole configuration into your own nixvim, home-manager or NixOS
+setup, import `nixvimModules.default`. The flake's package overlays are not
+applied for you in that case.
 
 ## Plugins
 
-- [cmp-buffer](https://github.com/hrsh7th/cmp-buffer) - nvim-cmp source for buffer words
-- [cmp-cmdline](https://github.com/hrsh7th/cmp-cmdline) - nvim-cmp source for cmdline
-- [cmp-nvim-lsp](https://github.com/hrsh7th/cmp-nvim-lsp) - nvim-cmp source for LSP client
-- [cmp-nvim-lua](https://github.com/hrsh7th/cmp-nvim-lua) - nvim-cmp source for lua
-- [cmp-path](https://github.com/hrsh7th/cmp-path) - nvim-cmp source for path
+- [blink.cmp](https://github.com/Saghen/blink.cmp) - Code completion
 - [conform](https://github.com/stevearc/conform.nvim) - Formatter plugin
 - [fugitive](https://github.com/tpope/vim-fugitive) - Git wrapper
 - [gitsigns](https://github.com/lewis6991/gitsigns.nvim) - Git integration for buffers
@@ -108,13 +150,11 @@ I have been unable to get DAP working correctly for these languages.
 - [lualine](https://github.com/nvim-lualine/lualine.nvim) - Statusline
 - [luasnip](https://github.com/L3MON4D3/LuaSnip) - Snippet engine
 - [noice](https://github.com/folke/noice.nvim) - Experimental messaging, cmdline, and popupmenu UI
-- [nvim-cmp](https://github.com/hrsh7th/nvim-cmp) - Code completion
-- [nvim-dap-go](https://github.com/leoluz/nvim-dap-go) - go configuration extension for DAP
-- [nvim-dap-python](https://github.com/mfussenegger/nvim-dap-python) - python configuration extension for DAP
+- [nvim-dap-go](https://github.com/leoluz/nvim-dap-go) - go configuration extension for DAP (Go)
+- [nvim-dap-python](https://github.com/mfussenegger/nvim-dap-python) - python configuration extension for DAP (Python)
 - [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) - nvim-dap UI
 - [nvim-dap-virtual-text](https://github.com/theHamsta/nvim-dap-virtual-text) - debugger virtual text
 - [nvim-dap](https://github.com/mfussenegger/nvim-dap) - Debug adapter protocol client
-- [nvim-gdb](https://github.com/sakhnik/nvim-gdb) - Wrapper for GDB, LLDB, BashDB, and PDB/PDB+
 - [nvim-lint](https://github.com/mfussenegger/nvim-lint) - Async linter plugin
 - [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) - Language Server Protocol config tool
 - [nvim-notify](https://github.com/rcarriga/nvim-notify) - Notification manager
@@ -124,7 +164,8 @@ I have been unable to get DAP working correctly for these languages.
 - [telescope](https://github.com/nvim-telescope/telescope.nvim) - Fuzzyfinder
 - [treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) - Syntax aware text-objects
 - [treesitter](https://github.com/nvim-treesitter/nvim-treesitter?tab=readme-ov-file) - Parsing system interface
-- [typescript-tools-nvim](https://github.com/pmizio/typescript-tools.nvim) - lua Typescript LS replacement
+- [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) - Rust tooling and rust-analyzer management (Rust)
+- [typescript-tools-nvim](https://github.com/pmizio/typescript-tools.nvim) - lua Typescript LS replacement (Web)
 - [undotree](https://github.com/mbbill/undotree) - Undo history visualizer
 
 ## Resources

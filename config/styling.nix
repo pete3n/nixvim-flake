@@ -1,8 +1,6 @@
 # All configuration related to styling
 { pkgs, ... }:
 {
-  extraPackages = with pkgs; [ jetbrains-mono ];
-
   extraPlugins = [
     (pkgs.vimUtils.buildVimPlugin {
       name = "nix-prefetch.nvim";

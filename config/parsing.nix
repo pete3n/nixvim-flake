@@ -8,13 +8,41 @@
 }:
 let
   ls = config.language_support;
+  grammars = pkgs.vimPlugins.nvim-treesitter.builtGrammars;
+
+  /*
+    Base Grammar Set: always installed whatever Languages are enabled.
+    Some are needed by plugins (noice: vim, regex, lua, bash, markdown;
+    hover docs: markdown; InspectTree: query; todo-comments: comment).
+    The rest are for files you view but don't write code in.
+  */
+  baseGrammars = with grammars; [
+    bash
+    comment
+    diff
+    dockerfile
+    git_config
+    git_rebase
+    gitattributes
+    gitcommit
+    gitignore
+    ini
+    lua
+    luadoc
+    markdown
+    markdown_inline
+    query
+    regex
+    sql
+    toml
+    vim
+    vimdoc
+    xml
+  ];
 in
 {
-  extraPackages = lib.optionals ls.nix.enable [
-    pkgs.jq
-    pkgs.nix-prefetch-git
-    pkgs.tree-sitter
-  ];
+  # tree-sitter CLI keeps :checkhealth quiet for every Language.
+  extraPackages = [ pkgs.tree-sitter ];
 
   extraPlugins = [
     (pkgs.vimUtils.buildVimPlugin {
@@ -41,22 +69,13 @@ in
       };
     })
 
-  ]
-  ++ lib.optional ls.nix.enable (
-    pkgs.vimUtils.buildVimPlugin {
-      name = "nix-prefetch.nvim";
-      src = pkgs.fetchFromGitHub {
-        owner = "pete3n";
-        repo = "nix-prefetch.nvim";
-        rev = "da3ac5dee22738335473721cca201b10d97f852a";
-        hash = "sha256-qSUJLFVAUyuvqMx4FqUfLjjcpfGpSRaPh923uLvWEzs=";
-      };
-    }
-  );
+  ];
 
   plugins = {
     treesitter = {
       enable = true;
+      grammarPackages =
+        if ls.allGrammars then pkgs.vimPlugins.nvim-treesitter.allGrammars else lib.unique (baseGrammars ++ ls.grammars);
       settings = {
         highlight.enable = true;
         auto_install = false;
@@ -71,56 +90,53 @@ in
       };
       luaConfig.post = # lua
         ''
-          local function contains(tbl, value)
-          	for _, v in ipairs(tbl) do
-          		if v == value then
-          			return true
-          		end
-          	end
-          	return false
-          end
+                    local function contains(tbl, value)
+                    	for _, v in ipairs(tbl) do
+                    		if v == value then
+                    			return true
+                    		end
+                    	end
+                    	return false
+                    end
 
-          -- Variable to track the current InspectTree window.
-          local inspect_tree_win = nil
+                    -- Variable to track the current InspectTree window.
+                    local inspect_tree_win = nil
 
-          local function inspect_tree_toggle()
-          	-- If we have a recorded window and it’s still valid, close it.
-          	if inspect_tree_win and vim.api.nvim_win_is_valid(inspect_tree_win) then
-          		vim.api.nvim_win_close(inspect_tree_win, true)
-          		inspect_tree_win = nil
-          		return
-          	end
+                    local function inspect_tree_toggle()
+                    	-- If we have a recorded window and it’s still valid, close it.
+                    	if inspect_tree_win and vim.api.nvim_win_is_valid(inspect_tree_win) then
+                    		vim.api.nvim_win_close(inspect_tree_win, true)
+                    		inspect_tree_win = nil
+                    		return
+                    	end
 
-          	-- Otherwise, open a new inspect tree window.
-          	local wins_before = vim.api.nvim_list_wins()
-          	vim.cmd("InspectTree")
-          	-- Schedule a function to run after the command takes effect.
-          	vim.schedule(function()
-          		local wins_after = vim.api.nvim_list_wins()
-          		for _, win in ipairs(wins_after) do
-          			if not contains(wins_before, win) then
-          				inspect_tree_win = win
-          				break
-          			end
-          		end
-          	end)
-          end
-          vim.api.nvim_create_user_command("InspectTreeToggle", inspect_tree_toggle, {})
+                    	-- Otherwise, open a new inspect tree window.
+                    	local wins_before = vim.api.nvim_list_wins()
+                    	vim.cmd("InspectTree")
+                    	-- Schedule a function to run after the command takes effect.
+                    	vim.schedule(function()
+                    		local wins_after = vim.api.nvim_list_wins()
+                    		for _, win in ipairs(wins_after) do
+                    			if not contains(wins_before, win) then
+                    				inspect_tree_win = win
+                    				break
+                    			end
+                    		end
+                    	end)
+                    end
+                    vim.api.nvim_create_user_command("InspectTreeToggle", inspect_tree_toggle, {})
 
-          if wk_available then
-          	wk.add({
-          		{ "<leader>pi", "<cmd>InspectTreeToggle<CR>", desc = "toggle inspect tree", icon = "󰔡 " },
-          		{ "<leader>pne", "<Plug>(NinjectionEdit)", desc = "ninject edit" },
-          		{ "<leader>pnf", "<Plug>(NinjectionFormat)", desc = "ninject format" },
-          		{ "<leader>pnv", "<Plug>(NinjectionSelect)", desc = "ninject select" },
-							{ "<leader>pnr", "<Plug>(NinjectionReplace)", desc = "ninject replace" },
-          		{ "<leader>pns", "<Plug>(NinjectionResolve)", desc = "ninject resolve" },
-          		{ "<leader>pnr", "<Plug>(NinjectionReplace)", desc = "ninject replace" },
-          		{ "<leader>puu", "<Plug>(NixPrefetchUpdate)", desc = "nix-prefetch update" },
-          		{ "<leader>pub", "<Plug>(NixPrefetchUpdateBranch)", desc = "nix-prefetch update branch" },
-          		{ "<leader>pur", "<Plug>(NixPrefetchUpdateRev)", desc = "nix-prefetch update rev" },
-          	})
-          end
+                    if wk_available then
+                    	wk.add({
+                    		{ "<leader>pi", "<cmd>InspectTreeToggle<CR>", desc = "toggle inspect tree", icon = "󰔡 " },
+                    		{ "<leader>pne", "<Plug>(NinjectionEdit)", desc = "ninject edit" },
+                    		{ "<leader>pnf", "<Plug>(NinjectionFormat)", desc = "ninject format" },
+                    		{ "<leader>pnv", "<Plug>(NinjectionSelect)", desc = "ninject select" },
+          							{ "<leader>pnr", "<Plug>(NinjectionReplace)", desc = "ninject replace" },
+                    		{ "<leader>pns", "<Plug>(NinjectionResolve)", desc = "ninject resolve" },
+                    		{ "<leader>pnr", "<Plug>(NinjectionReplace)", desc = "ninject replace" },
+                    	})
+                    end
         '';
     };
 
@@ -175,13 +191,6 @@ in
           			desc = "toggle treesitter-context display",
           			mode = "n",
           			icon = "󰔡 ",
-          		},
-          		{
-          			"<leader>un",
-          			"<cmd>NPUpdateRepo<CR>",
-          			desc = "update github repo info",
-          			mode = "n",
-          			icon = "󰚰 ",
           		},
           	})
           end

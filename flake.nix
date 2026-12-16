@@ -23,7 +23,7 @@
 
       config = import ./config;
 
-      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system);
+      forAllSystems = f: nixpkgs.lib.genAttrs systems f;
 
       overlaysBySystem = forAllSystems (
         system:
@@ -36,59 +36,99 @@
             });
           })
 
-          (final: prev: {
-            mbake = nixpkgs-unstable.legacyPackages.${system}.mbake;
+          (_final: _prev: {
+            inherit (nixpkgs-unstable.legacyPackages.${system}) mbake;
           })
 
         ]
         # Fix for building rustfmt on Darwin
         ++ nixpkgs.lib.optional (system == "aarch64-darwin" || system == "x86_64-darwin") (
-          final: prev: {
-            rustfmt = prev.rustfmt.overrideAttrs (old: {
+          _final: prev: {
+            rustfmt = prev.rustfmt.overrideAttrs {
               RUSTFLAGS = "-C link-arg=-Wl,-headerpad_max_install_names";
-            });
+            };
           }
         )
       );
+
+      pkgsFor =
+        system:
+        import nixpkgs {
+          inherit system;
+          overlays = overlaysBySystem.${system};
+        };
+
+      languageNames = import ./config/languages/list.nix;
+
+      /*
+        Turn every Language on or off at once. Used to build the `full`
+        package and the `bare` base that the per-Language checks start from.
+        mkDefault lets a later `.extend` (e.g. one per-Language check) flip a
+        single Language without a conflicting-definition error.
+      */
+      setAllLanguages = enable: {
+        language_support = nixpkgs.lib.genAttrs languageNames (_name: {
+          enable = nixpkgs.lib.mkDefault enable;
+        });
+      };
+
+      /*
+        The Neovim builds this flake knows about, for one system:
+          default - Lua and Nix only (the option defaults)
+          full    - every Language, every debugger, every grammar
+          bare    - no Languages at all; used by the checks
+      */
+      nvimVariantsFor =
+        system:
+        let
+          default = nixvim.legacyPackages.${system}.makeNixvimWithModule {
+            pkgs = pkgsFor system;
+            module = config;
+          };
+        in
+        {
+          inherit default;
+          full = default.extend (
+            nixpkgs.lib.recursiveUpdate (setAllLanguages true) { language_support.allGrammars = true; }
+          );
+          bare = default.extend (setAllLanguages false);
+        };
     in
     {
+      # Bring this configuration into your own nixvim, home-manager or NixOS
+      # setup. Note: the overlays above are not applied for you there.
+      nixvimModules.default = config;
+
       packages = forAllSystems (
         system:
         let
-          pkgs = import nixpkgs {
-            inherit system;
-            overlays = overlaysBySystem.${system};
-          };
-
-          nvim = nixvim.legacyPackages.${system}.makeNixvimWithModule {
-            pkgs = pkgs;
-            module = config;
-          };
-
+          pkgs = pkgsFor system;
+          inherit (nvimVariantsFor system) default full;
           isLinux = pkgs.stdenv.hostPlatform.isLinux;
         in
         {
-          default = nvim;
+          inherit default full;
         }
         // pkgs.lib.optionalAttrs isLinux {
+          # The container is meant to work out of the box, so it ships `full`.
           dockerImage = pkgs.dockerTools.buildImage {
             name = "nixvim-dev-container";
             tag = "v26.11";
             copyToRoot = pkgs.buildEnv {
               name = "nixvim-docker-root";
               paths = [
-                nvim
+                full
                 pkgs.git
                 pkgs.curl
                 pkgs.bashInteractive
               ];
             };
             config = {
-              Cmd = [ "${nvim}/bin/nvim" ];
+              Cmd = [ "${full}/bin/nvim" ];
               Env = [
                 "HOME=/root"
                 "TERM=xterm-256color"
-                "VIMRUNTIME=${nvim}/share/nvim/runtime"
+                "VIMRUNTIME=${full}/share/nvim/runtime"
               ];
             };
           };
@@ -98,10 +138,7 @@
       devShells = forAllSystems (
         system:
         let
-          pkgs = import nixpkgs {
-            inherit system;
-            overlays = overlaysBySystem.${system};
-          };
+          pkgs = pkgsFor system;
           nvim = self.packages.${system}.default;
           runtimePath = "${nvim}/share/nvim/runtime";
         in
@@ -137,15 +174,73 @@
       checks = forAllSystems (
         system:
         let
-          nvim = self.packages.${system}.default;
+          pkgs = pkgsFor system;
+          inherit (pkgs) lib;
+          variants = nvimVariantsFor system;
           nixvimLib = nixvim.lib.${system};
+
+          # Start Neovim and fail on any error during startup.
+          startupCheck =
+            name: nvim:
+            nixvimLib.check.mkTestDerivationFromNvim {
+              inherit nvim name;
+            };
+
+          # One check per Language: everything else off, only this one on
+          # (with its debugger). Catches hidden links between Languages.
+          perLanguageChecks = lib.listToAttrs (
+            map (
+              name:
+              lib.nameValuePair "language-${name}" (
+                startupCheck "Only the ${name} Language" (
+                  variants.bare.extend { language_support.${name}.enable = true; }
+                )
+              )
+            ) languageNames
+          );
+
+          /*
+            With every Language off, none of the heavy toolchains may be in
+            the closure. If one shows up, some Language Module (or Shared
+            Configuration) is installing it without checking its switch.
+          */
+          forbiddenInBare = [
+            "cargo"
+            "clang"
+            "clang-tools"
+            "clang-wrapper"
+            "delve"
+            "gdb"
+            "go"
+            "lldb"
+            "nodejs"
+            "nodejs-slim"
+            "python3" # once came in through full git's git-p4; see editing.nix
+            "rustc"
+            "rustc-wrapper"
+            "typescript"
+            "zig"
+          ];
+          closureLeakCheck =
+            pkgs.runCommand "nixvim-bare-closure-leak-check"
+              {
+                closure = pkgs.closureInfo { rootPaths = [ variants.bare ]; };
+                pattern = "^${builtins.storeDir}/[a-z0-9]{32}-(${lib.concatStringsSep "|" forbiddenInBare})-[0-9]";
+              }
+              ''
+                if grep -E "$pattern" "$closure/store-paths"; then
+                  echo "These packages leaked into the closure with every Language disabled." >&2
+                  exit 1
+                fi
+                touch "$out"
+              '';
         in
         {
-          default = nixvimLib.check.mkTestDerivationFromNvim {
-            inherit nvim;
-            name = "A nixvim configuration";
-          };
+          default = startupCheck "The default nixvim configuration" variants.default;
+          full = startupCheck "The full nixvim configuration" variants.full;
+          closure-leak = closureLeakCheck;
         }
+        // perLanguageChecks
       );
 
       formatter = forAllSystems (system: (import nixpkgs { inherit system; }).nixfmt);

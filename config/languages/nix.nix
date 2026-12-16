@@ -1,0 +1,125 @@
+# Nix (on by default: this configuration is written in Nix)
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.language_support.nix;
+  langLib = import ./lib.nix { inherit lib pkgs; };
+  inherit (lib) mkOption types;
+
+  # nixd reads option definitions from a flake in the working directory.
+  flakeAttr = attrPath: ''(builtins.getFlake ("git+file://" + toString ./.)).${attrPath}.options'';
+in
+{
+  options.language_support.nix =
+    langLib.mkLanguageOptions {
+      inherit config;
+      name = "Nix";
+      defaultEnable = true;
+    }
+    // {
+      nixd = {
+        nixosConfiguration = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "my-laptop";
+          description = ''
+            Name of a nixosConfigurations entry in the flake you open Neovim
+            in. When set, nixd completes NixOS options from it.
+          '';
+        };
+        homeConfiguration = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "me@my-laptop";
+          description = ''
+            Name of a homeConfigurations entry in the flake you open Neovim
+            in. When set, nixd completes home-manager options from it.
+          '';
+        };
+      };
+    };
+
+  config = lib.mkIf cfg.enable {
+    extraPackages = with pkgs; [
+      nixd
+      nixfmt # also used by nixd's own formatting
+      nixpkgs-fmt
+      jq # nix-prefetch.nvim
+      nix-prefetch-git # nix-prefetch.nvim
+    ];
+
+    extraPlugins = [
+      (pkgs.vimUtils.buildVimPlugin {
+        name = "nix-prefetch.nvim";
+        src = pkgs.fetchFromGitHub {
+          owner = "pete3n";
+          repo = "nix-prefetch.nvim";
+          rev = "da3ac5dee22738335473721cca201b10d97f852a";
+          hash = "sha256-qSUJLFVAUyuvqMx4FqUfLjjcpfGpSRaPh923uLvWEzs=";
+        };
+      })
+    ];
+
+    lsp.servers.nixd = {
+      enable = true;
+      config = {
+        cmd = [ "nixd" ];
+        filetypes = [ "nix" ];
+        root_markers = [
+          "flake.nix"
+          "default.nix"
+          ".git"
+        ];
+        settings.nixd = {
+          nixpkgs.expr = "import <nixpkgs> { }";
+          formatting.command = [ "nixfmt" ];
+          options =
+            lib.optionalAttrs (cfg.nixd.nixosConfiguration != null) {
+              nixos.expr = flakeAttr ''nixosConfigurations."${cfg.nixd.nixosConfiguration}"'';
+            }
+            // lib.optionalAttrs (cfg.nixd.homeConfiguration != null) {
+              home_manager.expr = flakeAttr ''homeConfigurations."${cfg.nixd.homeConfiguration}"'';
+            };
+        };
+      };
+    };
+
+    plugins.conform-nvim.settings = {
+      formatters_by_ft.nix = [ "nixfmt" ];
+      formatters.nixfmt.command = lib.getExe pkgs.nixfmt;
+    };
+
+    plugins.lint.lintersByFt.nix = [ "nix" ];
+
+    # Auto-terminate Nix assignments with ;
+    plugins.nvim-autopairs.luaConfig.post = # lua
+      ''
+        local npairs = require("nvim-autopairs")
+        local Rule = require("nvim-autopairs.rule")
+        npairs.add_rules({
+        	Rule("= {", " };", "nix"):use_key("{"),
+        	Rule("={", "};", "nix"):use_key("{"),
+        	Rule("= [", " ];", "nix"):use_key("["),
+        	Rule("=[", "];", "nix"):use_key("["),
+        })
+      '';
+
+    extraConfigLuaPost = # lua
+      ''
+        if wk_available then
+        	wk.add({
+        		{ "<leader>puu", "<Plug>(NixPrefetchUpdate)", desc = "nix-prefetch update" },
+        		{ "<leader>pub", "<Plug>(NixPrefetchUpdateBranch)", desc = "nix-prefetch update branch" },
+        		{ "<leader>pur", "<Plug>(NixPrefetchUpdateRev)", desc = "nix-prefetch update rev" },
+        		{ "<leader>un", "<cmd>NPUpdateRepo<CR>", desc = "update github repo info", mode = "n", icon = "󰚰 " },
+        	})
+        end
+      '';
+
+    language_support.grammars = [ langLib.grammars.nix ];
+  };
+}

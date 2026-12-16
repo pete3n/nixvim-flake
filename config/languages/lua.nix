@@ -1,0 +1,65 @@
+# Lua (on by default: Neovim is configured in Lua)
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.language_support.lua;
+  langLib = import ./lib.nix { inherit lib pkgs; };
+in
+{
+  options.language_support.lua = langLib.mkLanguageOptions {
+    inherit config;
+    name = "Lua";
+    defaultEnable = true;
+  };
+
+  config = lib.mkIf cfg.enable {
+    extraPackages = [
+      pkgs.lua-language-server
+      pkgs.luajitPackages.luacheck
+    ];
+
+    lsp.servers.lua_ls = {
+      enable = true;
+      config = {
+        cmd = [ "lua-language-server" ];
+        filetypes = [ "lua" ];
+        root_markers = [
+          ".git"
+          "lua_ls_config.json"
+          "init.lua"
+        ];
+        settings.Lua = {
+          workspace.checkThirdParty = false;
+          telemetry.enable = false;
+          diagnostics.globals = [ "vim" ];
+        };
+      };
+    };
+
+    plugins.lazydev.enable = true;
+
+    plugins.conform-nvim.settings = {
+      formatters_by_ft.lua = [ "stylua" ];
+      formatters.stylua = {
+        command = lib.getExe pkgs.stylua;
+        args = [
+          "--search-parent-directories"
+          "--stdin-filepath"
+          "$FILENAME"
+          "--"
+          "-"
+        ];
+        stdin = true;
+      };
+    };
+
+    plugins.lint.lintersByFt.lua = [ "luacheck" ];
+
+    # lua and luadoc are in the Base Grammar Set already because noice and
+    # Nix-embedded Lua need them.
+  };
+}

@@ -7,10 +7,16 @@
   ...
 }:
 {
+  # gitMinimal leaves out git-p4, send-email, svn and the GUIs, and with
+  # them a whole Python interpreter. The git plugins only need core git, and
+  # the wrapper appends this to PATH, so a user's own full git still wins.
   extraPackages = with pkgs; [
-    git
+    gitMinimal
     xxd
   ];
+
+  # The git plugins add their own git through this; keep it minimal too.
+  dependencies.git.package = pkgs.gitMinimal;
 
   plugins = {
     diffview.enable = true;

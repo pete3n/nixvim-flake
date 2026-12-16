@@ -2,7 +2,7 @@
 { ... }:
 {
   imports = [
-    ./modules/languages.nix
+    ./languages
     ./completing.nix
     ./debugging.nix
     ./editing.nix
@@ -17,15 +17,13 @@
     ./styling.nix
   ];
 
-  language_support = {
-    lua.enable = true;
-    nix.enable = true;
-    python = {
-      enable = true;
-      versions = [ "3.14" ];
-    };
+  # Lua and Nix are on by default; every other Language is opt-in through
+  # language_support.<name>.enable. See README "Choosing languages".
 
-  };
+  # No plugin here uses the Python or Ruby remote-plugin hosts, and each
+  # would pull a whole interpreter into the closure.
+  withPython3 = false;
+  withRuby = false;
 
   globals = {
     mapleader = " ";

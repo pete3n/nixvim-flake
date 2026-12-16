@@ -1,6 +1,5 @@
 # All configuration related to folding code blocks
-{ ... }:
-{
+_: {
   plugins.nvim-ufo = {
     enable = true;
     settings = {

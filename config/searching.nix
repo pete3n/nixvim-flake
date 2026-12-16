@@ -6,6 +6,8 @@
   ...
 }:
 let
+  anyDebug = config.language_support.activeDebuggers != [ ];
+
   # Help string to display on the Telescope prompt_titles
   telescope_help = "Keymaps <C-/> (Insert) or ? (Normal)";
 in
@@ -21,9 +23,9 @@ in
     # TODO: Investigate failing require checks for .fzf.previewers.init
     # .fzf.pickers.init .fzf.pickers.utils
     #pkgs.vimPlugins.advanced-git-search-nvim
-    pkgs.vimPlugins.telescope-dap-nvim
     pkgs.vimPlugins.telescope-zoxide
   ]
+  ++ lib.optionals anyDebug [ pkgs.vimPlugins.telescope-dap-nvim ]
   ++ [
     (pkgs.vimUtils.buildVimPlugin {
       name = "telescope-cc";
@@ -58,12 +60,12 @@ in
       };
       enabledExtensions = [
         "conventional_commits"
-        "dap"
         "live_grep_args"
         "noice"
         "repo"
         "zoxide"
-      ];
+      ]
+      ++ lib.optionals anyDebug [ "dap" ];
 
       luaConfig.post = # lua
         ''
