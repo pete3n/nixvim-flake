@@ -66,7 +66,8 @@ let
         export NIXVIM_TEST_SPEC=${specJson}
         # A hard upper bound so a stuck language server fails the test
         # instead of hanging CI.
-        timeout 900 nvim --headless -c "luafile ${./runner.lua}"
+        export NIXVIM_TEST_RUNNER=${./runner.lua}
+        timeout 900 nvim --headless -c "luafile ${./guard.lua}"
 
         touch "$out"
       '';

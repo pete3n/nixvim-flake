@@ -6,7 +6,12 @@
 -- if anything failed. The working directory holds a writable copy of the
 -- Language's fixture files, so Spec paths are relative to it.
 
-local spec_file = assert(io.open(assert(os.getenv("NIXVIM_TEST_SPEC"), "NIXVIM_TEST_SPEC not set")))
+-- Look the path up on its own line: assert() hands back every argument it
+-- was given, so nesting it inside io.open() would pass the error message
+-- along as the file mode.
+local spec_path = os.getenv("NIXVIM_TEST_SPEC")
+assert(spec_path, "NIXVIM_TEST_SPEC not set")
+local spec_file = assert(io.open(spec_path, "r"))
 local spec = vim.json.decode(spec_file:read("*a"))
 spec_file:close()
 

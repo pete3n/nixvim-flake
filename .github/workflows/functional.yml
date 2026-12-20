@@ -30,6 +30,9 @@ jobs:
   functional:
     name: functional tests (${{ matrix.system }})
     runs-on: ${{ matrix.runs-on }}
+    # A hung language server should fail fast instead of using up the
+    # default six-hour job limit.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
