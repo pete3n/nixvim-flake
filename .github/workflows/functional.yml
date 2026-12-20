@@ -1,0 +1,110 @@
+# Functional Tests: does each Language's tooling actually work against real
+# files? For every Language, a headless Neovim with only that Language enabled
+# checks its Grammar, LSP diagnostics, Formatter output and Linter
+# diagnostics, as described by tests/functional/languages/<name>/spec.nix.
+#
+# Runs on pull requests (make the three jobs required checks in branch
+# protection so a failure blocks merging), on pushes to main, nightly and on
+# manual dispatch. The nightly run matters because main tracks
+# nixos-unstable: an upstream change can break a Language without any change
+# here.
+name: functional
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Nightly at 06:00 UTC, against main.
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: functional-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  functional:
+    name: functional tests (${{ matrix.system }})
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runs-on: ubuntu-latest
+          - system: aarch64-linux
+            runs-on: ubuntu-24.04-arm
+          - system: aarch64-darwin
+            runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-functional-${{ matrix.system }}-v1-${{ hashFiles('flake.lock', 'flake.nix', 'config/**', 'tests/**') }}
+          restore-prefixes-first-match: nix-functional-${{ matrix.system }}-
+          gc-max-store-size-linux: 8G
+          gc-max-store-size-macos: 8G
+          purge: true
+          purge-prefixes: nix-functional-${{ matrix.system }}-
+          purge-created: 0
+          purge-primary-key: never
+
+      # --keep-going runs every Language even when one fails, so a single run
+      # reports all broken Languages. Each test's log lists PASS/FAIL per
+      # Component, with what was expected and what was actually seen.
+      - name: Functional tests
+        run: |
+          mkdir -p .gcroots
+          nix build -L --keep-going --out-link .gcroots/functional \
+            ".#functionalTests.${{ matrix.system }}.all"
+
+      - name: Record status
+        if: always()
+        run: printf '%s' '${{ job.status }}' > "${{ matrix.system }}.status"
+      - name: Upload status
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: functional-status-${{ matrix.system }}
+          path: ${{ matrix.system }}.status
+          retention-days: 1
+
+  badges:
+    name: status badges
+    needs: [functional]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: functional-status-*
+          path: status
+          merge-multiple: true
+      - name: Publish badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash ci/publish-badges.sh functional status

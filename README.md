@@ -9,6 +9,15 @@ Please update your references accordingly
 
 ## Status: Refactoring for language specific modules
 
+Status of the latest CI run on `main`. **Checks** confirm every configuration
+builds and starts cleanly; **Functional** tests confirm each language's
+server, formatter, linter and grammar actually work on sample files.
+
+| | x86_64-linux | aarch64-linux | aarch64-darwin |
+| --- | :-: | :-: | :-: |
+| **Checks** | [![checks x86_64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-x86_64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml) | [![checks aarch64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-aarch64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml) | [![checks aarch64-darwin](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-aarch64-darwin.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml) |
+| **Functional** | [![functional x86_64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/functional-x86_64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/functional.yml) | [![functional aarch64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/functional-aarch64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/functional.yml) | [![functional aarch64-darwin](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/functional-aarch64-darwin.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/functional.yml) |
+
 ## Setup
 
 This flake can be built with the Nix package manager or with a NixOS system

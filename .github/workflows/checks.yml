@@ -1,0 +1,123 @@
+# Checks: `nix flake check` on every push and pull request, natively on each
+# supported system. This is the fast gate: every configuration evaluates,
+# builds and starts Neovim cleanly, each Language works on its own, and the
+# closure with every Language disabled contains no heavy toolchains.
+#
+# Functional Tests (does each Language's tooling actually work?) run in
+# functional.yml. Modelled on nix-slop-dev's pr-checks.yml.
+name: checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  # Cancel superseded PR runs only. A run on main saves the Nix store cache
+  # that every PR restores from, so it must never be cut short.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  flake-check:
+    name: nix flake check (${{ matrix.system }})
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runs-on: ubuntu-latest
+          - system: aarch64-linux
+            runs-on: ubuntu-24.04-arm
+          - system: aarch64-darwin
+            runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      # GitHub's Linux runners start with ~20-30 GB free; the `full`
+      # configuration's toolchains need more. Remove preinstalled toolchains
+      # we never use. Runs before Nix because the store is on this disk.
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      # Most of the closure comes from cache.nixos.org, but plugins built from
+      # source, grammars and the check derivations themselves do not. The key
+      # hashes every file that defines the build, so it changes whenever the
+      # build can; restore-prefixes still restores the newest older cache, so
+      # only the difference rebuilds. Bump vN to force a fresh cache.
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-checks-${{ matrix.system }}-v1-${{ hashFiles('flake.lock', 'flake.nix', 'config/**') }}
+          restore-prefixes-first-match: nix-checks-${{ matrix.system }}-
+          gc-max-store-size-linux: 8G
+          gc-max-store-size-macos: 8G
+          purge: true
+          purge-prefixes: nix-checks-${{ matrix.system }}-
+          purge-created: 0
+          purge-primary-key: never
+
+      - name: nix flake check
+        run: nix flake check -L --keep-going
+
+      # The cache action's size-capped GC trims by age, not reachability, so
+      # without roots it can evict the outputs we just built and keep build-only
+      # junk instead. Rooting the check outputs keeps the useful part cached.
+      - name: Pin check closures as GC roots
+        if: always()
+        run: |
+          mkdir -p .gcroots
+          nix build --keep-going --out-link .gcroots/check \
+            $(nix eval --raw ".#checks.${{ matrix.system }}" --apply \
+              'checks: builtins.concatStringsSep " " (map (name: ".#checks.${{ matrix.system }}." + name) (builtins.attrNames checks))') \
+            || true
+
+      # Matrix legs aren't individually visible through `needs`, so each leg
+      # uploads its own result for the badges job.
+      - name: Record status
+        if: always()
+        run: printf '%s' '${{ job.status }}' > "${{ matrix.system }}.status"
+      - name: Upload status
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: checks-status-${{ matrix.system }}
+          path: ${{ matrix.system }}.status
+          retention-days: 1
+
+  badges:
+    name: status badges
+    needs: [flake-check]
+    # Only main's results are the project's status; a branch run must not
+    # overwrite them.
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: checks-status-*
+          path: status
+          merge-multiple: true
+      - name: Publish badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash ci/publish-badges.sh checks status
