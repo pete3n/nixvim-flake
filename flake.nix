@@ -3,7 +3,7 @@
 
   inputs = {
     nixvim.url = "github:nix-community/nixvim/main";
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
   };
 
   outputs =
