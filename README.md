@@ -7,7 +7,7 @@ popular navigation plugins, with each language switched on or off as a whole
 
 Please update your references accordingly
 
-## Status: Currently dogfooding nixos-26.11 and unstable
+## Status: Refactoring for language specific modules
 
 ## Setup
 

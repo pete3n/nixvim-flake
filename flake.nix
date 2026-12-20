@@ -2,16 +2,14 @@
   description = "A cross-platform NixVim flake with package, dev-shell, and Docker image outputs";
 
   inputs = {
-    nixvim.url = "github:nix-community/nixvim/nixos-26.11";
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
-    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixvim.url = "github:nix-community/nixvim/main";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      nixpkgs-unstable,
       nixvim,
     }:
     let
@@ -37,7 +35,7 @@
           })
 
           (_final: _prev: {
-            inherit (nixpkgs-unstable.legacyPackages.${system}) mbake;
+            inherit (nixpkgs.legacyPackages.${system}) mbake;
           })
 
         ]
@@ -113,7 +111,7 @@
           # The container is meant to work out of the box, so it ships `full`.
           dockerImage = pkgs.dockerTools.buildImage {
             name = "nixvim-dev-container";
-            tag = "v26.11";
+            tag = "unstable";
             copyToRoot = pkgs.buildEnv {
               name = "nixvim-docker-root";
               paths = [
@@ -144,7 +142,7 @@
         in
         {
           default = pkgs.mkShell {
-            name = "Nixvim 26.11 dev-shell";
+            name = "Nixvim unstable dev-shell";
 
             buildInputs = with pkgs; [
               lua-language-server
@@ -157,13 +155,13 @@
             ];
 
             shellHook = ''
-              echo "[devShell] Configuring Neovim dev environment"
+							echo "[devShell] Configuring Neovim dev environment"
               export VIMRUNTIME="${runtimePath}"
               export NVIM_RTP="${runtimePath}"
               export NVIM_PACKPATH="${runtimePath}"
               export LUA_PATH="./lua/?.lua;./lua/?/init.lua;./plugin/?.lua;./plugin/?/init.lua;$LUA_PATH"
-              echo "[devShell] VIMRUNTIME=$VIMRUNTIME"
-              echo "[devShell] LUA_PATH=$LUA_PATH"
+							echo "[devShell] VIMRUNTIME=$VIMRUNTIME"
+							#echo "[devShell] LUA_PATH=$LUA_PATH"
 
               alias vim=nvim
             '';
