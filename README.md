@@ -64,6 +64,17 @@ symlink to the Nix store environment derivation. You can re-open the profile wit
 nix develop ./nixvim
 ```
 
+Include as a flake input with:
+```
+  inputs = {
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
+    nixvim = {
+      url = "github:pete3n/nixvim-flake?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+```
+
 ## Styling
 
 - Theme is [Tokyo Night](https://github.com/folke/tokyonight.nvim) with

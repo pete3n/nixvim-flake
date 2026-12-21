@@ -64,6 +64,10 @@ jobs:
         with:
           primary-key: nix-checks-${{ matrix.system }}-v1-${{ hashFiles('flake.lock', 'flake.nix', 'config/**') }}
           restore-prefixes-first-match: nix-checks-${{ matrix.system }}-
+          # Only main saves. GitHub allows 10 GiB of cache per repository, and
+          # pull request caches count toward it too, evicting the main caches
+          # every run starts from. Pull requests can still restore main's.
+          save: ${{ github.ref == 'refs/heads/main' }}
           gc-max-store-size-linux: 8G
           gc-max-store-size-macos: 8G
           purge: true

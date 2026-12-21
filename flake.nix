@@ -39,14 +39,12 @@
           })
 
         ]
-        # Fix for building rustfmt on Darwin
-        ++ nixpkgs.lib.optional (system == "aarch64-darwin" || system == "x86_64-darwin") (
-          _final: prev: {
-            rustfmt = prev.rustfmt.overrideAttrs {
-              RUSTFLAGS = "-C link-arg=-Wl,-headerpad_max_install_names";
-            };
-          }
-        )
+        # No rustfmt override here. A Darwin-only rustfmt overlay (added
+        # 2025-07 for a linker bug) changed rustfmt's hash, so nothing that
+        # depends on it matched cache.nixos.org: rust-bindgen wraps rustfmt,
+        # aws-lc uses bindgen, pnpm uses aws-lc, and the bash/TypeScript
+        # language servers use pnpm. Darwin CI built that whole chain from
+        # source (~40 minutes) on every run. Use the cached nixpkgs rustfmt.
       );
 
       pkgsFor =
