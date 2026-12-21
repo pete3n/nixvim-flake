@@ -60,21 +60,18 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
-      - uses: nix-community/cache-nix-action@v7
+      # Restore the checks workflow's cache and never save one of our own.
+      # Checks builds the full configuration, which already holds every
+      # Language's tools, so a second cache per system would mostly be a copy.
+      # GitHub allows 10 GiB of cache per repository, and two caches for each
+      # of three systems (about 14 GiB) kept evicting each other, leaving
+      # Darwin to download and build everything again (55 minutes).
+      # The primary key is the checks workflow's key for this commit; when
+      # checks hasn't saved that yet, the newest checks cache is used instead.
+      - uses: nix-community/cache-nix-action/restore@v7
         with:
-          primary-key: nix-functional-${{ matrix.system }}-v1-${{ hashFiles('flake.lock', 'flake.nix', 'config/**', 'tests/**') }}
-          # Fall back to the checks workflow's cache. It already holds the
-          # full configuration, so every Language's tools, which saves Darwin
-          # from building them again when this workflow has no cache of its own.
-          restore-prefixes-first-match: |
-            nix-functional-${{ matrix.system }}-
-            nix-checks-${{ matrix.system }}-
-          gc-max-store-size-linux: 8G
-          gc-max-store-size-macos: 8G
-          purge: true
-          purge-prefixes: nix-functional-${{ matrix.system }}-
-          purge-created: 0
-          purge-primary-key: never
+          primary-key: nix-checks-${{ matrix.system }}-v1-${{ hashFiles('flake.lock', 'flake.nix', 'config/**') }}
+          restore-prefixes-first-match: nix-checks-${{ matrix.system }}-
 
       # --keep-going runs every Language even when one fails, so a single run
       # reports all broken Languages. Each test's log lists PASS/FAIL per
