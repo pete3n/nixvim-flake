@@ -81,7 +81,11 @@ in
 
             procMacro.enable = true;
 
-            rustc.source = "discover";
+            # No rustc.source = "discover": it is only for crates that use
+            # the compiler's private APIs (rustc_private). It makes every
+            # project run cargo metadata on the compiler's own source, which
+            # downloads hundreds of crates. Offline that hangs and holds
+            # cargo's package lock, so rust-analyzer never loads the project.
           };
         };
 

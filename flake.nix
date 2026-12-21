@@ -3,7 +3,7 @@
 
   inputs = {
     nixvim.url = "github:nix-community/nixvim/main";
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
   };
 
   outputs =
@@ -239,6 +239,24 @@
           closure-leak = closureLeakCheck;
         }
         // perLanguageChecks
+      );
+
+      /*
+        Functional Tests: does each Language's tooling actually work against
+        real files? Deliberately a non-standard output, not `checks`, so
+        `nix flake check` stays fast; CI builds these in its own workflow:
+          nix build .#functionalTests.<system>.all --keep-going
+      */
+      functionalTests = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+        in
+        import ./tests/functional {
+          inherit pkgs languageNames;
+          inherit (pkgs) lib;
+          inherit (nvimVariantsFor system) bare;
+        }
       );
 
       formatter = forAllSystems (system: (import nixpkgs { inherit system; }).nixfmt);

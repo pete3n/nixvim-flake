@@ -22,7 +22,13 @@ in
 
     plugins.none-ls = {
       enable = true;
-      sources.diagnostics.checkmake.enable = true;
+      sources.diagnostics.checkmake = {
+        enable = true;
+        # checkmake 0.3 prints "Error: violations found" on stderr whenever
+        # it finds a problem. none-ls takes any stderr as a failed run and
+        # drops the diagnostics, so a bad Makefile would look clean.
+        settings.ignore_stderr = true;
+      };
     };
 
     language_support.grammars = [ langLib.grammars.make ];

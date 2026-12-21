@@ -22,8 +22,8 @@ in
 
   config = lib.mkIf cfg.enable {
     extraPackages = with pkgs; [
+      nodejs # typescript-tools runs tsserver with node
       superhtml
-      typescript # provides tsserver for typescript-tools
       vscode-langservers-extracted # cssls and eslint
     ];
 
@@ -61,8 +61,12 @@ in
         		publish_diagnostic_on = "insert_leave",
         		-- specify commands exposed as code_actions
         		expose_as_code_action = {},
-        		-- nil means use the standard tsserver path resolution
-        		tsserver_path = nil,
+        		-- The default lookup searches node_modules and npm's global
+        		-- folder, neither of which exist in a Nix setup, so point at
+        		-- nixpkgs' tsserver directly. It must be TypeScript 5:
+        		-- pkgs.typescript is now TypeScript 7, the Go rewrite, which
+        		-- has no tsserver.js for typescript-tools to run.
+        		tsserver_path = "${pkgs.typescript_5}/lib/node_modules/typescript/lib/tsserver.js",
         		tsserver_plugins = {},
         		-- passed to node's --max-old-space-size
         		tsserver_max_memory = "auto",

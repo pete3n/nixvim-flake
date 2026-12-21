@@ -1,0 +1,3 @@
+TEXT ·add(SB),NOSPLIT,$0
+MOVQ a+0(FP), AX
+    RET

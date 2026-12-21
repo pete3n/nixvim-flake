@@ -27,8 +27,12 @@ in
       config = {
         cmd = [ "lua-language-server" ];
         filetypes = [ "lua" ];
+        # lua_ls runs no diagnostics at all without a workspace root, so a
+        # project's own .luarc.json should count as one.
         root_markers = [
           ".git"
+          ".luarc.json"
+          ".luarc.jsonc"
           "lua_ls_config.json"
           "init.lua"
         ];
