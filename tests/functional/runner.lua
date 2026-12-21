@@ -169,7 +169,38 @@ local function run_linter_by_hand(linter_name, bufnr)
 	)
 end
 
+-- Start a Component with no language servers running and no files open, so
+-- one Component cannot change what the next one sees. Without this, a
+-- server started for an earlier fixture gets reused: rust-analyzer started
+-- for the loose grammar fixture was handed the Cargo fixture too, it never
+-- loaded the Cargo project, and clippy never reported the error.
+--
+-- Some plugins start their server a moment after a file opens (rustaceanvim
+-- first looks for the project in the background), so a server can appear
+-- after the others were stopped. Wait for things to go quiet, stop every
+-- server, and repeat until a quiet spell ends with none running.
+local settle_ms = 2000
+local function reset_editor()
+	vim.cmd("silent! %bwipeout!")
+	for _ = 1, 5 do
+		vim.wait(settle_ms, function()
+			return false
+		end, 100)
+		local clients = vim.lsp.get_clients()
+		if #clients == 0 then
+			return
+		end
+		for _, client in ipairs(clients) do
+			client:stop(true)
+		end
+		vim.wait(10000, function()
+			return #vim.lsp.get_clients() == 0
+		end, 100)
+	end
+end
+
 local function run(component, test)
+	reset_editor()
 	local ok, err = pcall(test)
 	if ok then
 		log(string.format("PASS %s", component))
