@@ -110,6 +110,35 @@ in
 
     extraConfigLuaPost = # lua
       ''
+        -- nvim-lint's nix linter expects `error: <message> at <file>:<line>:<col>`
+        -- on one line. Newer Nix puts the position on the next line instead, so
+        -- the stock parser finds nothing and a broken file looks clean. This
+        -- parser reads both layouts.
+        require("lint").linters.nix.parser = function(output, bufnr)
+        	local layouts = {
+        		"error: ([^\n]+)\n%s*at [^\n]-:(%d+):(%d+):", -- newer Nix: position on its own line
+        		"error: ([^\n]-) at [^\n]-:(%d+):(%d+)", -- older Nix: all on one line
+        	}
+        	local diagnostics = {}
+        	for _, layout in ipairs(layouts) do
+        		for message, line, column in output:gmatch(layout) do
+        			table.insert(diagnostics, {
+        				bufnr = bufnr,
+        				lnum = tonumber(line) - 1,
+        				col = tonumber(column) - 1,
+        				severity = vim.diagnostic.severity.ERROR,
+        				source = "nix",
+        				message = message,
+        			})
+        		end
+        		-- Stop at the first layout that matched so one error isn't reported twice.
+        		if #diagnostics > 0 then
+        			break
+        		end
+        	end
+        	return diagnostics
+        end
+
         if wk_available then
         	wk.add({
         		{ "<leader>puu", "<Plug>(NixPrefetchUpdate)", desc = "nix-prefetch update" },

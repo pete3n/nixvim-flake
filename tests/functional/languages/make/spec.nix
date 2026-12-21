@@ -7,6 +7,7 @@
     client = "null-ls";
     fixture = "check/Makefile";
     save = true;
-    message = "Missing required phony target";
+    # checkmake 0.3 reworded this from "Missing required phony target".
+    message = "Required target \"all\" is missing";
   };
 }

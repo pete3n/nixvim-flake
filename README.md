@@ -1,17 +1,15 @@
 # Nixvim Dev-shell Environment
 
 This is a Nix flake configuration for Neovim built with the [Nixvim project](https://github.com/nix-community/nixvim)
-It is configured with LSPs, linters, formatters, debuggers, styling, and
-popular navigation plugins, with each language switched on or off as a whole
-(see [Choosing languages](#choosing-languages)).
-
-Please update your references accordingly
+It is fully configured with LSPs, linters, formatters, debuggers, styling, and
+popular navigation plugins. It supports a number of language which can be or
+enabled or disabled along with their components (see [Choosing languages](#choosing-languages)).
 
 ## Status: Refactoring for language specific modules
 
 Status of the latest CI run on `main`. **Checks** confirm every configuration
 builds and starts cleanly; **Functional** tests confirm each language's
-server, formatter, linter and grammar actually work on sample files.
+server, formatter, linter and grammar function on sample files.
 
 | | x86_64-linux | aarch64-linux | aarch64-darwin |
 | --- | :-: | :-: | :-: |
@@ -116,7 +114,7 @@ The flake provides two ready-made packages:
 - `packages.<system>.full`: every language, every debugger and every
   Treesitter grammar (this is also what the Docker image ships)
 
-To pick your own set, extend the default package:
+To customize your language support, extend the default package:
 
 ```nix
 nixvim-flake.packages.${system}.default.extend {
@@ -136,8 +134,7 @@ Other switches:
 - `language_support.debug.enable` (default `true`) sets the default for
   every language's `debug.enable`. Set it to `false` to drop all debuggers;
   a language's own `debug.enable` still wins, so you can turn debugging back
-  on for just one. With no debuggers enabled, the DAP plugins are left out
-  too.
+  on for just one. With no debuggers enabled, the DAP plugins are excluded.
 - `language_support.allGrammars` (default `false`) installs every Treesitter
   grammar instead of just the base set plus the enabled languages' grammars.
 - `language_support.nix.nixd.nixosConfiguration` and

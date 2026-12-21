@@ -2,6 +2,9 @@
 {
   filetype = "go";
   grammar.fixture = "format/expected.go";
+  # golangci-lint's first run type-checks the standard library with a cold
+  # cache. On a busy builder that took over two minutes, so allow five.
+  timeout = 300;
   lsp = {
     client = "gopls";
     fixture = "check/main.go";

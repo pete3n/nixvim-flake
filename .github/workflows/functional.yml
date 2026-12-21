@@ -63,7 +63,12 @@ jobs:
       - uses: nix-community/cache-nix-action@v7
         with:
           primary-key: nix-functional-${{ matrix.system }}-v1-${{ hashFiles('flake.lock', 'flake.nix', 'config/**', 'tests/**') }}
-          restore-prefixes-first-match: nix-functional-${{ matrix.system }}-
+          # Fall back to the checks workflow's cache. It already holds the
+          # full configuration, so every Language's tools, which saves Darwin
+          # from building them again when this workflow has no cache of its own.
+          restore-prefixes-first-match: |
+            nix-functional-${{ matrix.system }}-
+            nix-checks-${{ matrix.system }}-
           gc-max-store-size-linux: 8G
           gc-max-store-size-macos: 8G
           purge: true

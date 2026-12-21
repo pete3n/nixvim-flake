@@ -101,6 +101,74 @@ local function wait_for_client(bufnr, client_name)
 	end
 end
 
+-- The last lines of Neovim's LSP log. A server that crashes or refuses a
+-- workspace writes the reason there, not into a diagnostic.
+local function lsp_log_tail(line_count)
+	local log_path = vim.lsp.log.get_filename()
+	local log_file = io.open(log_path, "r")
+	if not log_file then
+		return "  (no LSP log at " .. log_path .. ")"
+	end
+	local lines = {}
+	for line in log_file:lines() do
+		table.insert(lines, line)
+	end
+	log_file:close()
+	local first = math.max(1, #lines - line_count + 1)
+	local tail = {}
+	for index = first, #lines do
+		table.insert(tail, "  " .. lines[index])
+	end
+	return #tail > 0 and table.concat(tail, "\n") or "  (LSP log is empty)"
+end
+
+-- nvim-lint hides a linter's own output when it fails to parse it, so a
+-- broken linter just looks like a clean file. Run the same command again
+-- by hand and show what it printed.
+local function run_linter_by_hand(linter_name, bufnr)
+	local linter = require("lint").linters[linter_name]
+	if type(linter) == "function" then
+		linter = linter()
+	end
+	if not linter then
+		return "  (nvim-lint has no linter named " .. linter_name .. ")"
+	end
+	if linter.unwrapped then
+		linter = vim.tbl_extend("force", linter, linter.unwrapped)
+	end
+	local command = linter.cmd
+	if type(command) == "function" then
+		command = command()
+	end
+	local argv = { command }
+	for _, argument in ipairs(linter.args or {}) do
+		if type(argument) == "function" then
+			argument = argument()
+		end
+		table.insert(argv, argument)
+	end
+	local filename = vim.api.nvim_buf_get_name(bufnr)
+	local stdin_text = nil
+	if linter.stdin then
+		stdin_text = table.concat(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false), "\n") .. "\n"
+	elseif linter.append_fname ~= false then
+		table.insert(argv, filename)
+	end
+	local ran, result = pcall(function()
+		return vim.system(argv, { stdin = stdin_text, cwd = vim.fn.fnamemodify(filename, ":h"), text = true }):wait()
+	end)
+	if not ran then
+		return "  could not run " .. vim.inspect(argv) .. ": " .. tostring(result)
+	end
+	return string.format(
+		"  command: %s\n  exit code: %d\n  stdout:\n%s\n  stderr:\n%s",
+		table.concat(argv, " "),
+		result.code,
+		result.stdout or "",
+		result.stderr or ""
+	)
+end
+
 local function run(component, test)
 	local ok, err = pcall(test)
 	if ok then
@@ -135,12 +203,17 @@ end
 if spec.lsp then
 	run("lsp", function()
 		local bufnr = open_fixture(spec.lsp.fixture)
-		wait_for_client(bufnr, spec.lsp.client)
-		if spec.lsp.save then
-			vim.cmd.write()
-		end
-		if spec.lsp.message then
-			wait_for_diagnostic(bufnr, spec.lsp.message)
+		local passed, problem = pcall(function()
+			wait_for_client(bufnr, spec.lsp.client)
+			if spec.lsp.save then
+				vim.cmd("silent write")
+			end
+			if spec.lsp.message then
+				wait_for_diagnostic(bufnr, spec.lsp.message)
+			end
+		end)
+		if not passed then
+			error(tostring(problem) .. "\nLSP log (last 40 lines):\n" .. lsp_log_tail(40), 0)
 		end
 	end)
 end
@@ -153,12 +226,20 @@ if spec.format then
 		if spec.format.waitForLsp then
 			wait_for_client(bufnr, spec.format.waitForLsp)
 		end
+		-- The callback still runs for a synchronous format; it is the only
+		-- place conform reports why a formatter failed.
+		local format_error = nil
 		require("conform").format({
 			bufnr = bufnr,
 			async = false,
 			timeout_ms = timeout_ms,
 			lsp_format = "fallback",
-		})
+		}, function(problem)
+			format_error = problem
+		end)
+		if format_error then
+			error("conform reported: " .. tostring(format_error))
+		end
 		local actual = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
 		local expected = read_lines(spec.format.expected)
 		if not vim.deep_equal(actual, expected) then
@@ -175,10 +256,100 @@ end
 -- Linter: the named nvim-lint linter reports a matching diagnostic.
 if spec.lint then
 	run("lint", function()
-		local bufnr = open_fixture(spec.lint.fixture)
 		local lint = require("lint")
+
+		-- Record every time nvim-lint hands output to the parser, and what
+		-- the parser made of it. A linter that runs fine by hand can still
+		-- come back empty here, and this shows which side lost it.
+		local parser_calls = {}
+		-- nvim-lint discards a linter's stderr unless it parses it, so a failed
+		-- run only says "exited with code N". Run the linter through a shell
+		-- that appends each run's stderr and exit code to a log instead.
+		local stderr_log = vim.fn.getcwd() .. "/linter-stderr.log"
+		local function record_stderr(linter)
+			-- A linter that reports on stderr already hands it to the parser,
+			-- which is recorded below; wrapping it would hide its output.
+			if linter.stream == "stderr" or linter.stream == "both" then
+				return linter
+			end
+			local original_command = linter.cmd
+			local original_args = linter.args or {}
+			-- Kept so the run by hand below uses the real command, not the wrapper.
+			linter.unwrapped = { cmd = original_command, args = original_args }
+			linter.cmd = os.getenv("SHELL") or "sh"
+			linter.args = {
+				"-c",
+				[["$0" "$@" 2>>"$LINTER_STDERR_LOG"; code=$?; echo "== process $$ exited with code $code" >>"$LINTER_STDERR_LOG"; exit $code]],
+				function()
+					return type(original_command) == "function" and original_command() or original_command
+				end,
+			}
+			vim.list_extend(linter.args, original_args)
+			return linter
+		end
+		vim.env.LINTER_STDERR_LOG = stderr_log
+
+		local function record_parser(linter)
+			record_stderr(linter)
+			local original_parser = linter.parser
+			linter.parser = function(output, ...)
+				local parsed, result = pcall(original_parser, output, ...)
+				table.insert(parser_calls, {
+					output = output,
+					result = parsed and string.format("%d diagnostic(s)", #result) or ("parser error: " .. tostring(result)),
+				})
+				if not parsed then
+					error(result, 0)
+				end
+				return result
+			end
+			return linter
+		end
+		local registered = lint.linters[spec.lint.linter]
+		if type(registered) == "function" then
+			lint.linters[spec.lint.linter] = function()
+				return record_parser(registered())
+			end
+		elseif registered then
+			record_parser(registered)
+		end
+
+		-- nvim-lint reports a failed run through vim.notify, which headless
+		-- Neovim drops. Keep those messages for the failure report.
+		local notifications = {}
+		local original_notify = vim.notify
+		vim.notify = function(message, ...)
+			table.insert(notifications, tostring(message))
+			return original_notify(message, ...)
+		end
+
+		local bufnr = open_fixture(spec.lint.fixture)
 		lint.try_lint(spec.lint.linter)
-		wait_for_diagnostic(bufnr, spec.lint.message, lint.get_namespace(spec.lint.linter))
+		local passed, problem = pcall(wait_for_diagnostic, bufnr, spec.lint.message, lint.get_namespace(spec.lint.linter))
+		vim.notify = original_notify
+		if not passed then
+			local calls = {}
+			for index, call in ipairs(parser_calls) do
+				table.insert(calls, string.format("  run %d: %s; output was:\n%s", index, call.result, call.output:sub(1, 2000)))
+			end
+			-- A linter still running here was too slow, not broken; say so
+			-- before the hand run below, which may succeed on a warm cache.
+			local still_running = lint.get_running(bufnr)
+			error(
+				tostring(problem)
+					.. "\nLinters still running at the timeout: "
+					.. (#still_running > 0 and table.concat(still_running, ", ") or "(none)")
+					.. "\nWhat nvim-lint's own runs gave the parser:\n"
+					.. (#calls > 0 and table.concat(calls, "\n") or "  (the parser was never called)")
+					.. "\nNotifications:\n"
+					.. (#notifications > 0 and ("  " .. table.concat(notifications, "\n  ")) or "  (none)")
+					.. "\nStderr of nvim-lint's own runs:\n"
+					.. (vim.uv.fs_stat(stderr_log) and table.concat(read_lines(stderr_log), "\n") or "  (no log written)")
+					.. "\nRunning the linter by hand:\n"
+					.. run_linter_by_hand(spec.lint.linter, bufnr),
+				0
+			)
+		end
 	end)
 end
 

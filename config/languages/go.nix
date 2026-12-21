@@ -42,6 +42,20 @@ in
 
         plugins.lint.lintersByFt.go = [ "golangcilint" ];
 
+        # golangci-lint takes a lock while it runs, and by default a second
+        # copy started meanwhile quits with "parallel golangci-lint is
+        # running". The editor often starts one per open or saved file, so
+        # every run but the first came back empty and the file looked clean.
+        # --allow-serial-runners makes it wait for the lock instead.
+        extraConfigLuaPost = # lua
+          ''
+            local golangcilint = require("lint").linters.golangcilint
+            if golangcilint.args then
+            	-- Right after "run", ahead of the file path argument at the end.
+            	table.insert(golangcilint.args, 2, "--allow-serial-runners")
+            end
+          '';
+
         language_support.grammars = with langLib.grammars; [
           go
           gomod
