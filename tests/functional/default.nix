@@ -59,6 +59,15 @@ let
         export NIX_STATE_DIR="$TMPDIR/nix-state"
         mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME"
 
+        # The first Nix command to run in an empty NIX_STATE_DIR creates the
+        # store database. Opening each .nix fixture starts a nix-instantiate
+        # lint run, and when several of them find the database missing at
+        # once they all wait on each other's lock forever. Create it now,
+        # before Neovim starts, so the lint runs only ever read it.
+        if command -v nix-instantiate >/dev/null; then
+          nix-instantiate --parse --expr 1 >/dev/null
+        fi
+
         cp -r "$fixtures" work
         chmod -R u+w work
         cd work
