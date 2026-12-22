@@ -1,4 +1,4 @@
-# Bash and POSIX shell
+# Bash and POSIX shell (on by default)
 {
   config,
   lib,
@@ -46,6 +46,7 @@ in
   options.language_support.bash = langLib.mkLanguageOptions {
     inherit config;
     name = "Bash";
+    defaultEnable = true;
     hasDebug = true;
   };
 

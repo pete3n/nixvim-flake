@@ -16,36 +16,27 @@
       systems = [
         "x86_64-linux"
         "aarch64-linux"
-        "aarch64-darwin" # Not tested on bare metal
+        "aarch64-darwin"
       ];
 
       config = import ./config;
 
       forAllSystems = f: nixpkgs.lib.genAttrs systems f;
 
-      overlaysBySystem = forAllSystems (
-        system:
-        [
-          (final: prev: {
-            bashdb = prev.bashdb.overrideAttrs (oldAttrs: {
-              meta = oldAttrs.meta // {
-                platforms = final.lib.platforms.linux ++ final.lib.platforms.darwin;
-              };
-            });
-          })
+      overlaysBySystem = forAllSystems (system: [
+        (final: prev: {
+          bashdb = prev.bashdb.overrideAttrs (oldAttrs: {
+            meta = oldAttrs.meta // {
+              platforms = final.lib.platforms.linux ++ final.lib.platforms.darwin;
+            };
+          });
+        })
 
-          (_final: _prev: {
-            inherit (nixpkgs.legacyPackages.${system}) mbake;
-          })
+        (_final: _prev: {
+          inherit (nixpkgs.legacyPackages.${system}) mbake;
+        })
 
-        ]
-        # No rustfmt override here. A Darwin-only rustfmt overlay (added
-        # 2025-07 for a linker bug) changed rustfmt's hash, so nothing that
-        # depends on it matched cache.nixos.org: rust-bindgen wraps rustfmt,
-        # aws-lc uses bindgen, pnpm uses aws-lc, and the bash/TypeScript
-        # language servers use pnpm. Darwin CI built that whole chain from
-        # source (~40 minutes) on every run. Use the cached nixpkgs rustfmt.
-      );
+      ]);
 
       pkgsFor =
         system:
@@ -56,12 +47,8 @@
 
       languageNames = import ./config/languages/list.nix;
 
-      /*
-        Turn every Language on or off at once. Used to build the `full`
-        package and the `bare` base that the per-Language checks start from.
-        mkDefault lets a later `.extend` (e.g. one per-Language check) flip a
-        single Language without a conflicting-definition error.
-      */
+      #Turn every Language on or off at once. Used to build the `full`
+      # package and the `bare` base.
       setAllLanguages = enable: {
         language_support = nixpkgs.lib.genAttrs languageNames (_name: {
           enable = nixpkgs.lib.mkDefault enable;
@@ -69,10 +56,10 @@
       };
 
       /*
-        The Neovim builds this flake knows about, for one system:
-          default - Lua and Nix only (the option defaults)
+        Neovim build variants:
+          default - Lua, Nix and Bash (the option defaults)
           full    - every Language, every debugger, every grammar
-          bare    - no Languages at all; used by the checks
+          bare    - no Languages at all; used for the Neovim checks
       */
       nvimVariantsFor =
         system:
@@ -92,7 +79,7 @@
     in
     {
       # Bring this configuration into your own nixvim, home-manager or NixOS
-      # setup. Note: the overlays above are not applied for you there.
+      # setup. Note: the overlays are note applied.
       nixvimModules.default = config;
 
       packages = forAllSystems (
@@ -140,7 +127,7 @@
         in
         {
           default = pkgs.mkShell {
-            name = "Nixvim unstable dev-shell";
+            name = "Nixvim v27.05 dev-shell";
 
             buildInputs = with pkgs; [
               lua-language-server
@@ -152,17 +139,18 @@
               stylua
             ];
 
-            shellHook = ''
-							echo "[devShell] Configuring Neovim dev environment"
-              export VIMRUNTIME="${runtimePath}"
-              export NVIM_RTP="${runtimePath}"
-              export NVIM_PACKPATH="${runtimePath}"
-              export LUA_PATH="./lua/?.lua;./lua/?/init.lua;./plugin/?.lua;./plugin/?/init.lua;$LUA_PATH"
-							echo "[devShell] VIMRUNTIME=$VIMRUNTIME"
-							#echo "[devShell] LUA_PATH=$LUA_PATH"
-
-              alias vim=nvim
-            '';
+            shellHook = # sh
+              ''
+                echo "[devShell] Configuring Neovim dev environment"
+                export VIMRUNTIME="${runtimePath}"
+                export NVIM_RTP="${runtimePath}"
+                export NVIM_PACKPATH="${runtimePath}"
+                export LUA_PATH="./lua/?.lua;./lua/?/init.lua;./plugin/?.lua;./plugin/?/init.lua;$LUA_PATH"
+                alias vim=nvim
+                # Debug env vars
+                #echo "[devShell] VIMRUNTIME=$VIMRUNTIME"
+                #echo "[devShell] LUA_PATH=$LUA_PATH"
+              '';
           };
         }
       );
@@ -182,8 +170,7 @@
               inherit nvim name;
             };
 
-          # One check per Language: everything else off, only this one on
-          # (with its debugger). Catches hidden links between Languages.
+          # One check per Language to debug inter-language dependencies.
           perLanguageChecks = lib.listToAttrs (
             map (
               name:
@@ -195,11 +182,7 @@
             ) languageNames
           );
 
-          /*
-            With every Language off, none of the heavy toolchains may be in
-            the closure. If one shows up, some Language Module (or Shared
-            Configuration) is installing it without checking its switch.
-          */
+					# Check for stray packages in the bare configuration.
           forbiddenInBare = [
             "cargo"
             "clang"
@@ -211,7 +194,7 @@
             "lldb"
             "nodejs"
             "nodejs-slim"
-            "python3" # once came in through full git's git-p4; see editing.nix
+            "python3"
             "rustc"
             "rustc-wrapper"
             "typescript"
@@ -239,12 +222,8 @@
         // perLanguageChecks
       );
 
-      /*
-        Functional Tests: does each Language's tooling actually work against
-        real files? Deliberately a non-standard output, not `checks`, so
-        `nix flake check` stays fast; CI builds these in its own workflow:
-          nix build .#functionalTests.<system>.all --keep-going
-      */
+			# Functional language tests. Run with:
+      # nix build .#functionalTests.<system>.all --keep-going
       functionalTests = forAllSystems (
         system:
         let

@@ -17,7 +17,7 @@
     ./styling.nix
   ];
 
-  # Lua and Nix are on by default; every other Language is opt-in through
+  # Lua, Nix and Bash are on by default; every other Language is opt-in through
   # language_support.<name>.enable. See README "Choosing languages".
 
   # No plugin here uses the Python or Ruby remote-plugin hosts, and each

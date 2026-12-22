@@ -86,42 +86,58 @@ Include as a flake input with:
 ## Language Support
 
 Each language is switched on or off as a whole: its language server, formatter,
-linter, debugger and Treesitter grammars come and go together. Lua and Nix are
-on by default (Neovim is configured in Lua, Nixvim in Nix); everything else is
-opt-in, which keeps the default closure small.
+linter, debugger and Treesitter grammars come and go together. Lua, Nix and
+Bash are on by default (Neovim is configured in Lua, Nixvim in Nix, and nearly
+every project has shell scripts); everything else is opt-in, which keeps the
+default closure small.
 
 ---
 
-| Language                     | Option                   | Default | LSP | Lint | Format | Debug |
-| ---------------------------- | ------------------------ | :-----: | :-: | :--: | :----: | :---: |
-| Assembly                     | `language_support.asm`      |   off   | ✔  |      |   ✔   |  ✔   |
-| Bash / sh                    | `language_support.bash`     |   off   | ✔  |  ✔  |   ✔   | ✔\*  |
-| C / C++                      | `language_support.c`        |   off   | ✔  |  ✔  |   ✔   |  ✔   |
-| CMake                        | `language_support.cmake`    |   off   | ✔  |      |   ✔   |       |
-| Go                           | `language_support.go`       |   off   | ✔  |  ✔  |   ✔   |  ✔   |
-| JSON                         | `language_support.json`     |   off   | ✔  |      |   ✔   |       |
-| Lua                          | `language_support.lua`      |   on    | ✔  |  ✔  |   ✔   |       |
-| Make                         | `language_support.make`     |   off   |     |  ✔  |        |       |
-| Markdown                     | `language_support.markdown` |   off   | ✔  |  ✔  |   ✔   |       |
-| Nix                          | `language_support.nix`      |   on    | ✔  |  ✔  |   ✔   |       |
-| Python                       | `language_support.python`   |   off   | ✔  |  ✔  |   ✔   |  ✔   |
-| Rust                         | `language_support.rust`     |   off   | ✔  |  ✔  |   ✔   |  ✔   |
-| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   | ✔  |  ✔  |   ✔   |       |
-| YAML                         | `language_support.yaml`     |   off   | ✔  |  ✔  |   ✔   |       |
-| Zig                          | `language_support.zig`      |   off   | ✔  |      |   ✔   |  ✔   |
+| Language                     | Option                      | Default | LSP | Lint | Format | Debug |
+| ---------------------------- | --------------------------- | :-----: | :-: | :--: | :----: | :---: |
+| Assembly                     | `language_support.asm`      |   off   |  ✔  |  —   |   ✔    |   ✔   |
+| Bash / sh                    | `language_support.bash`     |   on    |  ✔  |  ✔   |   ✔    |   ✔   |
+| C / C++                      | `language_support.c`        |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
+| CMake                        | `language_support.cmake`    |   off   |  ✔  |  —   |   ✔    |   —   |
+| Go                           | `language_support.go`       |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
+| JSON                         | `language_support.json`     |   off   |  ✔  |  —   |   ✔    |  N/A  |
+| Lua                          | `language_support.lua`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
+| Make                         | `language_support.make`     |   off   |  —  |  ✔   |   —    |   —   |
+| Markdown                     | `language_support.markdown` |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
+| Nix                          | `language_support.nix`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
+| Python                       | `language_support.python`   |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
+| Rust                         | `language_support.rust`     |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
+| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   |  ✔  |  ✔   |   ✔    |   —   |
+| YAML                         | `language_support.yaml`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
+| Zig                          | `language_support.zig`      |   off   |  ✔  |  —   |   ✔    |   ✔   |
 
 ---
 
-\*Bash ships `bashdb` for use from a terminal; it is not wired into DAP.
+✔ supported · — not supported yet · N/A does not apply
 
 Debugging for Python uses the project's own Python (from its venv or
 devShell) to run the program being debugged.
+
+### Platform differences
+
+| | x86_64-linux | aarch64-linux | aarch64-darwin |
+| --- | :-: | :-: | :-: |
+| `default` and `full` packages | ✔ | ✔ | ✔ |
+| Docker image (`dockerImage`) | ✔ | ✔ | — |
+| C / C++ and Assembly debugger | gdb (rr installed too) | gdb (rr installed too) | lldb |
+| Bash, Go, Python, Rust and Zig debuggers | ✔ | ✔ | ✔ |
+| Debuggers tested in CI | all | all | Bash and Python\* |
+
+\*macOS lets a debugger take control of a program only after a user
+approves it, which can't happen inside a Nix build. CI skips the debuggers
+for compiled languages (Assembly, C / C++, Go, Rust and Zig) on macOS. They are
+installed and configured, but not tested.
 
 ### Choosing languages
 
 The flake provides two ready-made packages:
 
-- `packages.<system>.default`: Lua and Nix only
+- `packages.<system>.default`: Lua, Nix and Bash
 - `packages.<system>.full`: every language, every debugger and every
   Treesitter grammar (this is also what the Docker image ships)
 
