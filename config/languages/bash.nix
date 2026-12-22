@@ -8,6 +8,34 @@
 let
   cfg = config.language_support.bash;
   langLib = import ./lib.nix { inherit lib pkgs; };
+
+  bashDebugAdapter = pkgs.callPackage ./bash-debug-adapter.nix { };
+
+  # Adapter configuration for nvim-dap.
+  launchScript = {
+    name = "Launch file";
+    type = "bashdb";
+    request = "launch";
+    program = "\${file}";
+    cwd = "\${workspaceFolder}";
+    # Workaround for (nvim-dap issues #1447 and #1506).
+    args.__raw = "{}";
+    argsString = "";
+    # The adapter also crashes without `env`.
+    env.__raw = "vim.empty_dict()";
+    pathBashdb = lib.getExe pkgs.bashdb;
+    pathBashdbLib = "${pkgs.bashdb}/share/bashdb";
+    pathBash = lib.getExe pkgs.bashInteractive;
+    # The adapter talks to bashdb through named pipes (mkfifo, cat) and
+    # stops it with pkill when the session ends. macOS has pkill built in;
+    # nixpkgs' procps for macOS does not include it.
+    pathCat = lib.getExe' pkgs.coreutils "cat";
+    pathMkfifo = lib.getExe' pkgs.coreutils "mkfifo";
+    pathPkill =
+      if pkgs.stdenv.hostPlatform.isDarwin then "/usr/bin/pkill" else lib.getExe' pkgs.procps "pkill";
+    # Run the script in a Neovim terminal, so input can be entered into a script.
+    terminalKind = "integrated";
+  };
 in
 {
   options.language_support.bash = langLib.mkLanguageOptions {
@@ -42,10 +70,20 @@ in
         language_support.grammars = [ langLib.grammars.bash ];
       }
 
-      # bashdb is a terminal debugger only; there is no DAP adapter wired up
-      # for it yet, so it does not count towards activeDebuggers.
+      # bashdb is the debugger; the "Bash Debug" adapter (see
+      # bash-debug-adapter.nix) communicates through nvim-dap for bashdb.
       (lib.mkIf cfg.debug.enable {
+        language_support.activeDebuggers = [ "bash" ];
+
         extraPackages = [ pkgs.bashdb ];
+
+        plugins.dap = {
+          adapters.executables.bashdb.command = lib.getExe bashDebugAdapter;
+          configurations = {
+            sh = [ launchScript ];
+            bash = [ launchScript ];
+          };
+        };
       })
     ]
   );

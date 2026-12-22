@@ -127,6 +127,21 @@ local function log_tail(log_path, line_count)
 	return #tail > 0 and table.concat(tail, "\n") or "  (the log is empty)"
 end
 
+-- What a debug adapter wrote to stderr. nvim-dap keeps it in its own file
+-- next to dap.log (dap-<adapter>-stderr.log), and only when the adapter
+-- exited with an error; a crash's stack trace is only found there.
+local function adapter_stderr(dap_log)
+	local log_dir = vim.fs.dirname(dap_log)
+	local sections = {}
+	for _, stderr_log in ipairs(vim.fn.glob(log_dir .. "/dap-*-stderr.log", false, true)) do
+		table.insert(
+			sections,
+			"\n" .. vim.fs.basename(stderr_log) .. " (last 50 lines):\n" .. log_tail(stderr_log, 50)
+		)
+	end
+	return table.concat(sections)
+end
+
 -- Neovim's LSP log. A server that crashes or refuses a workspace writes the
 -- reason there, not into a diagnostic.
 local function lsp_log_tail(line_count)
@@ -589,12 +604,25 @@ elseif spec.debug then
 			end
 		end
 
-		local passed, problem = pcall(function()
-			start_session()
+		-- Wait for the next stop. An adapter that crashes sends no event at
+		-- all; nvim-dap just closes the session. Notice that rather than wait
+		-- the full timeout: once a session has been seen, its disappearing
+		-- means the adapter is gone.
+		local function wait_for_stop()
+			local saw_session = false
+			local session_closed = false
 			if not vim.wait(timeout_ms, function()
-				return stopped ~= nil or ended or launch_error ~= nil
+				if dap.session() then
+					saw_session = true
+				elseif saw_session then
+					session_closed = true
+				end
+				return stopped ~= nil or ended or launch_error ~= nil or session_closed
 			end, 200) then
 				error(string.format("the program did not stop within %ds", timeout_ms / 1000))
+			end
+			if session_closed and not (stopped or ended or launch_error) then
+				error("the debug session closed before the program stopped (did the adapter crash?)")
 			end
 			if launch_error then
 				-- nvim-dap gives its errors a readable tostring().
@@ -603,14 +631,43 @@ elseif spec.debug then
 			if not stopped then
 				error(string.format("the program ran to the end without stopping at line %d", debug_spec.line))
 			end
-			-- nvim-dap fetches the stack just after the stop.
-			local session = dap.session()
+		end
+
+		-- nvim-dap fetches the stack just after a stop, and keeps the last
+		-- frame while the program runs again. So wait for a frame that is
+		-- not the one from an earlier stop.
+		local function wait_for_frame(session, old_frame)
 			vim.wait(10000, function()
-				return session and session.current_frame ~= nil
+				return session and session.current_frame ~= nil and session.current_frame ~= old_frame
 			end, 100)
 			local frame = session and session.current_frame
-			if not frame then
+			if not frame or frame == old_frame then
 				error("the program stopped, but nvim-dap got no stack frame: " .. vim.inspect(stopped))
+			end
+			return frame
+		end
+
+		local passed, problem = pcall(function()
+			start_session()
+			wait_for_stop()
+			local session = dap.session()
+			local frame = wait_for_frame(session, nil)
+
+			-- Some debuggers always pause on the program's first line (bashdb
+			-- does, and its adapter has no setting to skip that). The spec
+			-- says so with stopsOnEntry; carry on to the breakpoint, as a
+			-- user would. Continue only once nvim-dap has sent the
+			-- breakpoints, or the program would run past them.
+			if debug_spec.stopsOnEntry then
+				if not vim.wait(10000, function()
+					return session.initialized
+				end, 100) then
+					error("the program paused on entry, but nvim-dap never finished setting the breakpoints")
+				end
+				stopped = nil
+				dap.continue()
+				wait_for_stop()
+				frame = wait_for_frame(session, frame)
 			end
 			if frame.line ~= debug_spec.line then
 				error(string.format(
@@ -621,9 +678,24 @@ elseif spec.debug then
 					stopped.reason or "?"
 				))
 			end
-			local value = read_variable(session, frame, debug_spec.variable)
+			-- Most adapters list the frame's variables. Some only answer
+			-- expressions (the Bash adapter lists just $PWD and $?), so a spec
+			-- can name an expression to evaluate instead, as a hover or watch
+			-- would.
+			local value, what
+			if debug_spec.expression then
+				what = debug_spec.expression
+				value = dap_request(session, "evaluate", {
+					expression = debug_spec.expression,
+					frameId = frame.id,
+					context = "watch",
+				}).result
+			else
+				what = debug_spec.variable
+				value = read_variable(session, frame, debug_spec.variable)
+			end
 			if value ~= debug_spec.value then
-				error(string.format("%s is %s, expected %s", debug_spec.variable, value, debug_spec.value))
+				error(string.format("%s is %s, expected %s", what, value, debug_spec.value))
 			end
 		end)
 
@@ -652,7 +724,8 @@ elseif spec.debug then
 					.. "\nTerminal check:\n"
 					.. terminal_check()
 					.. "\nnvim-dap log (last 150 lines):\n"
-					.. log_tail(dap_log, 150),
+					.. log_tail(dap_log, 150)
+					.. adapter_stderr(dap_log),
 				0
 			)
 		end

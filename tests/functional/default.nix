@@ -41,8 +41,9 @@ let
       # approves it interactively, which can't happen inside a Nix build:
       # lldb answers "non-interactive debug session, cannot get permission to
       # debug processes". So debuggers for compiled code (specs that set
-      # debug.native) are skipped there. Python's debugger runs the program
-      # itself, needs no such permission, and still runs on macOS.
+      # debug.native) are skipped there. The Python and Bash debuggers run
+      # the program themselves, need no such permission, and still run on
+      # macOS.
       skipDebug = (spec.debug.native or false) && pkgs.stdenv.hostPlatform.isDarwin;
 
       # Assembly only builds for the CPU it was written for, so a debug
