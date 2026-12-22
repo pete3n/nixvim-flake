@@ -9,7 +9,7 @@ enabled or disabled along with their components (see [Choosing languages](#choos
 
 Status of the latest CI run on `main`. **Checks** confirm every configuration
 builds and starts cleanly; **Functional** tests confirm each language's
-server, formatter, linter and grammar function on sample files.
+server, formatter, linter, grammar and debugger function on sample files.
 
 | | x86_64-linux | aarch64-linux | aarch64-darwin |
 | --- | :-: | :-: | :-: |
