@@ -414,18 +414,22 @@ local function dap_request(session, command, arguments)
 end
 
 -- The value of the variable called `name` in the stopped frame, looking
--- through every scope the adapter offers (Locals, Globals, ...).
+-- through every scope the adapter offers (Locals, Globals, Registers, ...).
 local function read_variable(session, frame, name)
 	local seen = {}
-	for _, scope in ipairs(dap_request(session, "scopes", { frameId = frame.id }).scopes) do
-		-- Adapters mark scopes such as CPU registers as expensive to fetch.
-		if not scope.expensive then
-			local variables = dap_request(session, "variables", { variablesReference = scope.variablesReference })
-			for _, variable in ipairs(variables.variables) do
-				if variable.name == name then
-					return variable.value
+	local scopes = dap_request(session, "scopes", { frameId = frame.id }).scopes
+	-- Adapters mark some scopes, often CPU registers, as expensive to fetch.
+	-- Look in those last: assembly has no variables, so its test reads one.
+	for _, want_expensive in ipairs({ false, true }) do
+		for _, scope in ipairs(scopes) do
+			if (scope.expensive == true) == want_expensive then
+				local variables = dap_request(session, "variables", { variablesReference = scope.variablesReference })
+				for _, variable in ipairs(variables.variables) do
+					if variable.name == name then
+						return variable.value
+					end
+					table.insert(seen, string.format("  %s: %s = %s", scope.name, variable.name, variable.value))
 				end
-				table.insert(seen, string.format("  %s: %s = %s", scope.name, variable.name, variable.value))
 			end
 		end
 	end
@@ -510,23 +514,67 @@ elseif spec.debug then
 			end
 		end
 
-		local bufnr = open_fixture(debug_spec.fixture)
-		local filetype = vim.bo[bufnr].filetype
-		local configuration = nil
-		local names = {}
-		for _, candidate in ipairs(dap.configurations[filetype] or {}) do
-			table.insert(names, candidate.name)
-			if candidate.name == debug_spec.configuration then
-				configuration = candidate
-			end
+		-- Plugins report a failed start (such as a build error) through
+		-- vim.notify, which headless Neovim drops. Keep them for the report.
+		local notifications = {}
+		local original_notify = vim.notify
+		vim.notify = function(message, ...)
+			table.insert(notifications, tostring(message))
+			return original_notify(message, ...)
 		end
-		if not configuration then
-			error(string.format(
-				"no DAP configuration named %q for filetype %q. Configurations: %s",
-				debug_spec.configuration,
-				filetype,
-				#names > 0 and table.concat(names, ", ") or "(none)"
-			))
+
+		-- A language server answers requests before it has loaded the
+		-- project, and a request that early finds nothing to debug. Note
+		-- when it last reported progress, from before the file opens.
+		local last_progress_ms = nil
+		local progress_autocmd = vim.api.nvim_create_autocmd("LspProgress", {
+			callback = function()
+				last_progress_ms = vim.uv.now()
+			end,
+		})
+
+		local bufnr = open_fixture(debug_spec.fixture)
+
+		-- Most Languages start from a configuration in dap.configurations,
+		-- picked by name. Some plugins build the configuration themselves
+		-- when asked (rustaceanvim's ":RustLsp debug"); their spec names that
+		-- command and the line to put the cursor on before running it.
+		local start_session
+		if debug_spec.command then
+			if debug_spec.waitForLsp then
+				wait_for_client(bufnr, debug_spec.waitForLsp)
+				-- Loaded means it reported progress and then went quiet.
+				vim.wait(timeout_ms, function()
+					return last_progress_ms ~= nil and vim.uv.now() - last_progress_ms > 5000
+				end, 200)
+			end
+			start_session = function()
+				vim.api.nvim_win_set_cursor(0, { debug_spec.commandLine, 0 })
+				vim.cmd(debug_spec.command)
+			end
+		else
+			local filetype = vim.bo[bufnr].filetype
+			local configuration = nil
+			local names = {}
+			for _, candidate in ipairs(dap.configurations[filetype] or {}) do
+				table.insert(names, candidate.name)
+				if candidate.name == debug_spec.configuration then
+					configuration = candidate
+				end
+			end
+			start_session = function()
+				-- Raised here, inside the protected call below, so the cleanup
+				-- after it still runs.
+				if not configuration then
+					error(string.format(
+						"no DAP configuration named %q for filetype %q. Configurations: %s",
+						debug_spec.configuration,
+						filetype,
+						#names > 0 and table.concat(names, ", ") or "(none)"
+					))
+				end
+				dap.run(configuration)
+			end
 		end
 
 		vim.api.nvim_win_set_cursor(0, { debug_spec.line, 0 })
@@ -542,7 +590,7 @@ elseif spec.debug then
 		end
 
 		local passed, problem = pcall(function()
-			dap.run(configuration)
+			start_session()
 			if not vim.wait(timeout_ms, function()
 				return stopped ~= nil or ended or launch_error ~= nil
 			end, 200) then
@@ -580,6 +628,8 @@ elseif spec.debug then
 		end)
 
 		vim.fn.input = original_input
+		vim.notify = original_notify
+		vim.api.nvim_del_autocmd(progress_autocmd)
 		if dap.session() then
 			dap.terminate()
 			vim.wait(5000, function()
@@ -597,6 +647,8 @@ elseif spec.debug then
 				tostring(problem)
 					.. "\nDebug adapter output:\n"
 					.. (output ~= "" and ("  " .. output:gsub("\n", "\n  ")) or "  (none)")
+					.. "\nNotifications:\n"
+					.. (#notifications > 0 and ("  " .. table.concat(notifications, "\n  ")) or "  (none)")
 					.. "\nTerminal check:\n"
 					.. terminal_check()
 					.. "\nnvim-dap log (last 150 lines):\n"

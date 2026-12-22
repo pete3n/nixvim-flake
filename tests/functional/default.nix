@@ -44,9 +44,25 @@ let
       # debug.native) are skipped there. Python's debugger runs the program
       # itself, needs no such permission, and still runs on macOS.
       skipDebug = (spec.debug.native or false) && pkgs.stdenv.hostPlatform.isDarwin;
+
+      # Assembly only builds for the CPU it was written for, so a debug
+      # section can keep settings for each CPU under perCpu. Use this
+      # machine's, and fail evaluation if a spec has none for it.
+      cpu = pkgs.stdenv.hostPlatform.parsed.cpu.name;
+      debugForCpu =
+        debug:
+        if !(debug ? perCpu) then
+          debug
+        else if debug.perCpu ? ${cpu} then
+          removeAttrs (debug // debug.perCpu.${cpu}) [ "perCpu" ]
+        else
+          throw "The ${name} Language Spec has no debug.perCpu.${cpu} settings";
+
       specForRunner =
         if skipDebug then
           spec // { debug.skipped = "macOS does not allow debugging compiled programs inside a Nix build"; }
+        else if spec ? debug then
+          spec // { debug = debugForCpu spec.debug; }
         else
           spec;
       specJson = pkgs.writeText "${name}-spec.json" (

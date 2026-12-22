@@ -27,16 +27,14 @@ in
           rustfmt
         ];
 
-        # rustaceanvim starts and manages rust-analyzer itself, so there is
-        # deliberately no lsp.servers.rust_analyzer entry: it would start a
-        # second rust-analyzer.
+        # rustaceanvim starts and manages rust-analyzer so there is no 
+				# no lsp.servers.rust_analyzer or it would start a second rust-analyzer.
         plugins.rustaceanvim = {
           enable = true;
 
           # nixpkgs runs rustaceanvim's own test suite while building it, and
           # its LSP integration tests fail on aarch64-linux (seen on 26.11,
-          # rustaceanvim 9.2.2). Skip those tests there only, so the other
-          # platforms still use the binary cache. Remove once nixpkgs is fixed.
+          # rustaceanvim 9.2.2). TODO: Remove once nixpkgs is fixed.
           package = lib.mkIf (pkgs.stdenv.hostPlatform.system == "aarch64-linux") (
             pkgs.neovimUtils.buildNeovimPlugin {
               luaAttr = pkgs.luajitPackages.rustaceanvim.overrideAttrs { doCheck = false; };
@@ -80,12 +78,6 @@ in
             };
 
             procMacro.enable = true;
-
-            # No rustc.source = "discover": it is only for crates that use
-            # the compiler's private APIs (rustc_private). It makes every
-            # project run cargo metadata on the compiler's own source, which
-            # downloads hundreds of crates. Offline that hangs and holds
-            # cargo's package lock, so rust-analyzer never loads the project.
           };
         };
 
@@ -107,7 +99,18 @@ in
           pkgs.vscode-extensions.vadimcn.vscode-lldb
         ];
 
-        plugins.rustaceanvim.settings.dap.autoloadConfigurations = true;
+        plugins.rustaceanvim.settings.dap = {
+          autoloadConfigurations = true;
+
+          # rustaceanvim prefers codelldb, but only finds it on PATH or
+          # through Mason, and Nix keeps it inside the VS Code extension.
+          adapter.__raw =
+            let
+              extension = "${pkgs.vscode-extensions.vadimcn.vscode-lldb}/share/vscode/extensions/vadimcn.vscode-lldb";
+              liblldb = "${extension}/lldb/lib/liblldb${pkgs.stdenv.hostPlatform.extensions.sharedLibrary}";
+            in
+            ''require("rustaceanvim.config").get_codelldb_adapter("${extension}/adapter/codelldb", "${liblldb}")'';
+        };
       })
     ]
   );
