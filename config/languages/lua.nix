@@ -63,6 +63,17 @@ in
 
     plugins.lint.lintersByFt.lua = [ "luacheck" ];
 
+    # Add vim global to suppress (W113) in every Neovim Lua file.
+    extraConfigLuaPost = # lua
+      ''
+        local luacheck = require("lint").linters.luacheck
+        if luacheck.args then
+        	-- At the front, ahead of the "-" (read stdin) at the end.
+        	table.insert(luacheck.args, 1, "vim")
+        	table.insert(luacheck.args, 1, "--globals")
+        end
+      '';
+
     # lua and luadoc are in the Base Grammar Set already because noice and
     # Nix-embedded Lua need them.
   };
