@@ -100,7 +100,7 @@ default closure small.
 | C / C++                      | `language_support.c`        |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | CMake                        | `language_support.cmake`    |   off   |  ✔  |  —   |   ✔    |   —   |
 | Go                           | `language_support.go`       |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| JSON                         | `language_support.json`     |   off   |  ✔  |  —   |   ✔    |  N/A  |
+| JSON                         | `language_support.json`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Lua                          | `language_support.lua`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
 | Make                         | `language_support.make`     |   off   |  —  |  ✔   |   —    |   —   |
 | Markdown                     | `language_support.markdown` |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
