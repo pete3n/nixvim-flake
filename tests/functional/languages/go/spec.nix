@@ -19,4 +19,14 @@
     fixture = "lint/main.go";
     message = "declared and not used";
   };
+  # dap-go's "Debug" runs the current file's package through delve.
+  debug = {
+    fixture = "debug/main.go";
+    configuration = "Debug";
+    # A debugger for compiled code: skipped on macOS (see default.nix).
+    native = true;
+    line = 7;
+    variable = "answer";
+    value = "42";
+  };
 }

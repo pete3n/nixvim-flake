@@ -13,4 +13,28 @@
     expected = "format/expected.zig";
     waitForLsp = "zls";
   };
+  # Built with -fllvm: Zig's own code generator (its default for Debug
+  # builds on x86_64) writes debug info LLDB can't read, so LLDB stops at the
+  # breakpoint but shows no local variables. That depends on how a program
+  # is built, not on this configuration; a project can set `.use_llvm = true`
+  # in build.zig for the same effect.
+  debug = {
+    fixture = "debug/main.zig";
+    build = [
+      "zig"
+      "build-exe"
+      "-O"
+      "Debug"
+      "-fllvm"
+      "-femit-bin=debug/main"
+      "debug/main.zig"
+    ];
+    configuration = "Launch";
+    # A debugger for compiled code: skipped on macOS (see default.nix).
+    native = true;
+    program = "debug/main";
+    line = 8;
+    variable = "answer";
+    value = "42";
+  };
 }

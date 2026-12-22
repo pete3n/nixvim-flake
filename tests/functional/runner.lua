@@ -35,6 +35,12 @@ local function read_lines(path)
 end
 
 local function open_fixture(path)
+	-- Editing a missing file just gives an empty buffer, and the test then
+	-- fails somewhere confusing. A flake build only sees files git tracks,
+	-- so a new fixture that was never added is the usual cause.
+	if vim.fn.filereadable(path) == 0 then
+		error(string.format("fixture %s does not exist (is it tracked by git?)", path))
+	end
 	vim.cmd.edit(vim.fn.fnameescape(path))
 	return vim.api.nvim_get_current_buf()
 end
@@ -101,13 +107,12 @@ local function wait_for_client(bufnr, client_name)
 	end
 end
 
--- The last lines of Neovim's LSP log. A server that crashes or refuses a
--- workspace writes the reason there, not into a diagnostic.
-local function lsp_log_tail(line_count)
-	local log_path = vim.lsp.log.get_filename()
+-- The last lines of a log file, each cut to a readable length (a log line
+-- can hold a whole protocol message).
+local function log_tail(log_path, line_count)
 	local log_file = io.open(log_path, "r")
 	if not log_file then
-		return "  (no LSP log at " .. log_path .. ")"
+		return "  (no log at " .. log_path .. ")"
 	end
 	local lines = {}
 	for line in log_file:lines() do
@@ -117,9 +122,15 @@ local function lsp_log_tail(line_count)
 	local first = math.max(1, #lines - line_count + 1)
 	local tail = {}
 	for index = first, #lines do
-		table.insert(tail, "  " .. lines[index])
+		table.insert(tail, "  " .. lines[index]:sub(1, 800))
 	end
-	return #tail > 0 and table.concat(tail, "\n") or "  (LSP log is empty)"
+	return #tail > 0 and table.concat(tail, "\n") or "  (the log is empty)"
+end
+
+-- Neovim's LSP log. A server that crashes or refuses a workspace writes the
+-- reason there, not into a diagnostic.
+local function lsp_log_tail(line_count)
+	return log_tail(vim.lsp.log.get_filename(), line_count)
 end
 
 -- nvim-lint hides a linter's own output when it fails to parse it, so a
@@ -378,6 +389,218 @@ if spec.lint then
 					.. (vim.uv.fs_stat(stderr_log) and table.concat(read_lines(stderr_log), "\n") or "  (no log written)")
 					.. "\nRunning the linter by hand:\n"
 					.. run_linter_by_hand(spec.lint.linter, bufnr),
+				0
+			)
+		end
+	end)
+end
+
+-- Ask the debug adapter for something and wait for the answer. nvim-dap's
+-- requests take a callback; the test needs the answer before going on.
+local function dap_request(session, command, arguments)
+	local answered, failure, response = false, nil, nil
+	session:request(command, arguments, function(request_error, result)
+		answered, failure, response = true, request_error, result
+	end)
+	if not vim.wait(10000, function()
+		return answered
+	end, 50) then
+		error(string.format("the debug adapter never answered a %q request", command))
+	end
+	if failure then
+		error(string.format("the debug adapter refused a %q request: %s", command, vim.inspect(failure)))
+	end
+	return response
+end
+
+-- The value of the variable called `name` in the stopped frame, looking
+-- through every scope the adapter offers (Locals, Globals, ...).
+local function read_variable(session, frame, name)
+	local seen = {}
+	for _, scope in ipairs(dap_request(session, "scopes", { frameId = frame.id }).scopes) do
+		-- Adapters mark scopes such as CPU registers as expensive to fetch.
+		if not scope.expensive then
+			local variables = dap_request(session, "variables", { variablesReference = scope.variablesReference })
+			for _, variable in ipairs(variables.variables) do
+				if variable.name == name then
+					return variable.value
+				end
+				table.insert(seen, string.format("  %s: %s = %s", scope.name, variable.name, variable.value))
+			end
+		end
+	end
+	error(string.format(
+		"no variable named %q in the stopped frame. Variables seen:\n%s",
+		name,
+		#seen > 0 and table.concat(vim.list_slice(seen, 1, 40), "\n") or "  (none)"
+	))
+end
+
+-- Whether this machine can give a program a terminal. Debug adapters often
+-- start the program in one (lldb, and debugpy's "integratedTerminal"), and
+-- when the build sandbox has no working /dev/pts that fails with "No such
+-- file or directory", which looks just like a missing program.
+local function terminal_check()
+	local devices = {}
+	for _, device in ipairs({ "/dev/ptmx", "/dev/pts", "/dev/pts/ptmx" }) do
+		table.insert(devices, device .. (vim.uv.fs_stat(device) and " exists" or " is missing"))
+	end
+	local buffer = vim.api.nvim_create_buf(false, true)
+	local started, result = pcall(vim.api.nvim_buf_call, buffer, function()
+		return vim.fn.jobstart({ "true" }, { term = true })
+	end)
+	pcall(vim.api.nvim_buf_delete, buffer, { force = true })
+	local outcome
+	if not started then
+		outcome = "failed: " .. tostring(result)
+	elseif result <= 0 then
+		outcome = "failed: jobstart returned " .. tostring(result)
+	else
+		outcome = "works"
+	end
+	return "  starting a program in a terminal " .. outcome .. "\n  " .. table.concat(devices, ", ")
+end
+
+-- Debugger: the Language's own DAP configuration, picked by name, runs the
+-- fixture program. It must stop at the breakpoint and show the variable.
+if spec.debug and spec.debug.skipped then
+	log("SKIP debug: " .. spec.debug.skipped)
+elseif spec.debug then
+	run("debug", function()
+		local dap = require("dap")
+		local debug_spec = spec.debug
+
+		-- Compiled Languages build the fixture first. The build runs with
+		-- Neovim's PATH, so it uses the toolchain the configuration ships.
+		if debug_spec.build then
+			local build = vim.system(debug_spec.build, { text = true }):wait()
+			if build.code ~= 0 then
+				error(string.format(
+					"building the fixture failed (exit code %d):\n%s%s",
+					build.code,
+					build.stdout or "",
+					build.stderr or ""
+				))
+			end
+		end
+
+		-- What the debug adapter printed and the events it sent, kept for
+		-- the failure report: a failed launch only shows up there.
+		local adapter_output = {}
+		local stopped = nil
+		local ended = false
+		dap.listeners.after.event_output.functional_test = function(_, body)
+			table.insert(adapter_output, body.output)
+		end
+		dap.listeners.after.event_stopped.functional_test = function(_, body)
+			stopped = body
+		end
+		dap.listeners.after.event_terminated.functional_test = function()
+			ended = true
+		end
+		dap.listeners.after.event_exited.functional_test = function()
+			ended = true
+		end
+		-- An adapter that refuses to start the program answers the launch
+		-- request with an error. Stop waiting then, rather than at the timeout.
+		local launch_error = nil
+		dap.listeners.after.launch.functional_test = function(_, request_error)
+			if request_error then
+				launch_error = request_error
+			end
+		end
+
+		local bufnr = open_fixture(debug_spec.fixture)
+		local filetype = vim.bo[bufnr].filetype
+		local configuration = nil
+		local names = {}
+		for _, candidate in ipairs(dap.configurations[filetype] or {}) do
+			table.insert(names, candidate.name)
+			if candidate.name == debug_spec.configuration then
+				configuration = candidate
+			end
+		end
+		if not configuration then
+			error(string.format(
+				"no DAP configuration named %q for filetype %q. Configurations: %s",
+				debug_spec.configuration,
+				filetype,
+				#names > 0 and table.concat(names, ", ") or "(none)"
+			))
+		end
+
+		vim.api.nvim_win_set_cursor(0, { debug_spec.line, 0 })
+		dap.set_breakpoint()
+
+		-- Launch configurations ask for the program's path; answer with the
+		-- built fixture, as a user would type it at the prompt.
+		local original_input = vim.fn.input
+		if debug_spec.program then
+			vim.fn.input = function()
+				return vim.fn.getcwd() .. "/" .. debug_spec.program
+			end
+		end
+
+		local passed, problem = pcall(function()
+			dap.run(configuration)
+			if not vim.wait(timeout_ms, function()
+				return stopped ~= nil or ended or launch_error ~= nil
+			end, 200) then
+				error(string.format("the program did not stop within %ds", timeout_ms / 1000))
+			end
+			if launch_error then
+				-- nvim-dap gives its errors a readable tostring().
+				error("the debug adapter could not start the program: " .. tostring(launch_error))
+			end
+			if not stopped then
+				error(string.format("the program ran to the end without stopping at line %d", debug_spec.line))
+			end
+			-- nvim-dap fetches the stack just after the stop.
+			local session = dap.session()
+			vim.wait(10000, function()
+				return session and session.current_frame ~= nil
+			end, 100)
+			local frame = session and session.current_frame
+			if not frame then
+				error("the program stopped, but nvim-dap got no stack frame: " .. vim.inspect(stopped))
+			end
+			if frame.line ~= debug_spec.line then
+				error(string.format(
+					"stopped at line %d of %s, expected line %d (reason: %s)",
+					frame.line,
+					frame.source and frame.source.path or "?",
+					debug_spec.line,
+					stopped.reason or "?"
+				))
+			end
+			local value = read_variable(session, frame, debug_spec.variable)
+			if value ~= debug_spec.value then
+				error(string.format("%s is %s, expected %s", debug_spec.variable, value, debug_spec.value))
+			end
+		end)
+
+		vim.fn.input = original_input
+		if dap.session() then
+			dap.terminate()
+			vim.wait(5000, function()
+				return dap.session() == nil
+			end, 100)
+		end
+		dap.clear_breakpoints()
+
+		if not passed then
+			local output = vim.trim(table.concat(adapter_output, ""))
+			-- The configuration sets nvim-dap's log to DEBUG, so it holds every
+			-- message to and from the adapter, including a failed launch.
+			local dap_log = require("dap.log").create_logger("dap.log"):get_path()
+			error(
+				tostring(problem)
+					.. "\nDebug adapter output:\n"
+					.. (output ~= "" and ("  " .. output:gsub("\n", "\n  ")) or "  (none)")
+					.. "\nTerminal check:\n"
+					.. terminal_check()
+					.. "\nnvim-dap log (last 150 lines):\n"
+					.. log_tail(dap_log, 150),
 				0
 			)
 		end

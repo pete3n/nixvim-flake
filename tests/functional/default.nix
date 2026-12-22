@@ -31,8 +31,27 @@ let
 
       # testInputs names tools the test needs that the configuration expects
       # the user's own system to provide (e.g. `nix` for the nix linter).
-      testInputs = map (input: pkgs.${input}) (spec.testInputs or [ ]);
-      specJson = pkgs.writeText "${name}-spec.json" (builtins.toJSON (removeAttrs spec [ "testInputs" ]));
+      # A dotted name reaches inside a package set, e.g. "stdenv.cc" for the
+      # platform's usual C compiler.
+      testInputs = map (input: lib.getAttrFromPath (lib.splitString "." input) pkgs) (
+        spec.testInputs or [ ]
+      );
+
+      # macOS lets a debugger take control of a program only after someone
+      # approves it interactively, which can't happen inside a Nix build:
+      # lldb answers "non-interactive debug session, cannot get permission to
+      # debug processes". So debuggers for compiled code (specs that set
+      # debug.native) are skipped there. Python's debugger runs the program
+      # itself, needs no such permission, and still runs on macOS.
+      skipDebug = (spec.debug.native or false) && pkgs.stdenv.hostPlatform.isDarwin;
+      specForRunner =
+        if skipDebug then
+          spec // { debug.skipped = "macOS does not allow debugging compiled programs inside a Nix build"; }
+        else
+          spec;
+      specJson = pkgs.writeText "${name}-spec.json" (
+        builtins.toJSON (removeAttrs specForRunner [ "testInputs" ])
+      );
     in
     pkgs.runCommand "functional-test-${name}"
       {

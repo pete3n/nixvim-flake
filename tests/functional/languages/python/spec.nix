@@ -11,4 +11,12 @@
     input = "format/input.py";
     expected = "format/expected.py";
   };
+  # dap-python's "file" configuration runs the current file under debugpy.
+  debug = {
+    fixture = "debug/main.py";
+    configuration = "file";
+    line = 2;
+    variable = "answer";
+    value = "42";
+  };
 }
