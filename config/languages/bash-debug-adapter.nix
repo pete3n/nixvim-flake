@@ -5,7 +5,7 @@
   lib,
   vscode-utils,
   writeShellScriptBin,
-  nodejs,
+  nodejs-slim,
 }:
 let
   extension = vscode-utils.extensionFromVscodeMarketplace {
@@ -15,7 +15,9 @@ let
     hash = "sha256-f8FUZCvz/PonqQP9RCNbyQLZPnN5Oce0Eezm/hD19Fg=";
   };
 in
+# The plain node runtime is enough: the adapter never runs npm. It is also
+# the node bash-language-server uses, so the two share one copy.
 writeShellScriptBin "bash-debug-adapter" ''
-  exec ${lib.getExe nodejs} \
+  exec ${lib.getExe nodejs-slim} \
     ${extension}/share/vscode/extensions/${extension.vscodeExtUniqueId}/out/bashDebug.js "$@"
 ''

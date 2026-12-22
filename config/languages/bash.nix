@@ -11,6 +11,11 @@ let
 
   bashDebugAdapter = pkgs.callPackage ./bash-debug-adapter.nix { };
 
+  # bashdb without Python.
+  bashdb = pkgs.bashdb.overrideAttrs (oldAttrs: {
+    buildInputs = lib.filter (input: !(lib.hasPrefix "python3" input.name)) oldAttrs.buildInputs;
+  });
+
   # Adapter configuration for nvim-dap.
   launchScript = {
     name = "Launch file";
@@ -23,8 +28,8 @@ let
     argsString = "";
     # The adapter also crashes without `env`.
     env.__raw = "vim.empty_dict()";
-    pathBashdb = lib.getExe pkgs.bashdb;
-    pathBashdbLib = "${pkgs.bashdb}/share/bashdb";
+    pathBashdb = lib.getExe bashdb;
+    pathBashdbLib = "${bashdb}/share/bashdb";
     pathBash = lib.getExe pkgs.bashInteractive;
     # The adapter talks to bashdb through named pipes (mkfifo, cat) and
     # stops it with pkill when the session ends. macOS has pkill built in;
@@ -75,7 +80,7 @@ in
       (lib.mkIf cfg.debug.enable {
         language_support.activeDebuggers = [ "bash" ];
 
-        extraPackages = [ pkgs.bashdb ];
+        extraPackages = [ bashdb ];
 
         plugins.dap = {
           adapters.executables.bashdb.command = lib.getExe bashDebugAdapter;
