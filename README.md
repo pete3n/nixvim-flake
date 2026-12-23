@@ -1,15 +1,22 @@
 # Nixvim Dev-shell Environment
+<br>
+This is a Nix flake that provides outputs for a fully configure Neovim built with 
+the [Nixvim project](https://github.com/nix-community/nixvim).<br>
+<br>
+My desire was to use my own opinionated defaults to provide a "batteries included" 
+project for anyone wanting to get started with Nix and Neovim. 
+<br>
+This flake provides a package, dockerImage, and development shell with Neovim
+fully configured with LSPs, linters, formatters, debuggers, styling, and
+popular navigation plugins. It supports a number of languages which can be
+enabled or disabled individually (see [Choosing languages](#choosing-languages)).
 
-This is a Nix flake configuration for Neovim built with the [Nixvim project](https://github.com/nix-community/nixvim)
-It is fully configured with LSPs, linters, formatters, debuggers, styling, and
-popular navigation plugins. It supports a number of language which can be or
-enabled or disabled along with their components (see [Choosing languages](#choosing-languages)).
+## Status: Current tracking nixpkgs unstable/v27.05
 
-## Status: Refactoring for language specific modules
-
-Status of the latest CI run on `main`. **Checks** confirm every configuration
-builds and starts cleanly; **Functional** tests confirm each language's
-server, formatter, linter, grammar and debugger function on sample files.
+Status of the latest CI run on `main`:<br>
+**Checks** confirm every configuration builds and starts cleanly<br> 
+**Functional** tests confirm each language's server, formatter, linter, grammar 
+and debugger function on sample files.
 
 | | x86_64-linux | aarch64-linux | aarch64-darwin |
 | --- | :-: | :-: | :-: |
@@ -22,7 +29,7 @@ This flake can be built with the Nix package manager or with a NixOS system
 configured with flake support. [Follow these instructions](https://nixos.org/download#download-nix)
 to download and install the Nix package manager for your system.
 
-Once you have the package manager installed, enable flak support by adding
+Once you have the package manager installed, enable flake support by adding
 the following line to ~/.config/nix/nix.conf or /etc/nix/nix.conf:
 
 ```
@@ -85,47 +92,48 @@ Include as a flake input with:
 
 ## Language Support
 
-Each language is switched on or off as a whole: its language server, formatter,
-linter, debugger and Treesitter grammars come and go together. Lua, Nix and
-Bash are on by default (Neovim is configured in Lua, Nixvim in Nix, and nearly
-every project has shell scripts); everything else is opt-in, which keeps the
-default closure small.
+Enabling a language enables its language server, formatter, linter, debugger and 
+Treesitter grammars.
+
+
+This table shows the current support and default configuration for languages:
 
 ---
-
 | Language                     | Option                      | Default | LSP | Lint | Format | Debug |
 | ---------------------------- | --------------------------- | :-----: | :-: | :--: | :----: | :---: |
-| Assembly (x86-64, AArch64)   | `language_support.asm`      |   off   |  ✅ |  —   |   ✅   |   ✅  |
+| Assembly (x86-64, AArch64)   | `language_support.asm`      |         |  ✅ |  —   |   ✅   |   ✅  |
 | Bash / sh                    | `language_support.bash`     | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
-| C / C++                      | `language_support.c`        |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
-| CMake                        | `language_support.cmake`    |   off   |  ✅ |  —   |   ✅   |   —   |
-| CSV, TSV, PSV                | `language_support.csv`      |   off   | N/A | N/A  |  N/A   |  N/A  |
-| Go                           | `language_support.go`       |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
-| JSON                         | `language_support.json`     |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
+| C / C++                      | `language_support.c`        |         |  ✅ |  ✅  |   ✅   |   ✅  |
+| CMake                        | `language_support.cmake`    |         |  ✅ |  —   |   ✅   |   —   |
+| CSV, TSV, PSV                | `language_support.csv`      |         | N/A | N/A  |  N/A   |  N/A  |
+| Go                           | `language_support.go`       |         |  ✅ |  ✅  |   ✅   |   ✅  |
+| JSON                         | `language_support.json`     |         |  ✅ |  ✅  |   ✅   |  N/A  |
 | Lua                          | `language_support.lua`      | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
-| Make                         | `language_support.make`     |   off   |  ✅ |  ✅  |   ✅   |   —   |
-| Markdown                     | `language_support.markdown` |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
+| Make                         | `language_support.make`     |         |  ✅ |  ✅  |   ✅   |   —   |
+| Markdown                     | `language_support.markdown` |         |  ✅ |  ✅  |   ✅   |  N/A  |
 | Nix                          | `language_support.nix`      | **on**  |  ✅ |  ✅  |   ✅   |   —   |
-| Python                       | `language_support.python`   |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
-| Rust                         | `language_support.rust`     |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
-| TOML                         | `language_support.toml`     |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
-| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   |  ✅ |  ✅  |   ✅   |   —   |
-| XML                          | `language_support.xml`      |   off   |  —  |  ✅  |   ✅   |  N/A  |
-| YAML                         | `language_support.yaml`     |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
-| Zig                          | `language_support.zig`      |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
+| Python                       | `language_support.python`   |         |  ✅ |  ✅  |   ✅   |   ✅  |
+| Rust                         | `language_support.rust`     |         |  ✅ |  ✅  |   ✅   |   ✅  |
+| TOML                         | `language_support.toml`     |         |  ✅ |  ✅  |   ✅   |  N/A  |
+| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |         |  ✅ |  ✅  |   ✅   |   —   |
+| XML                          | `language_support.xml`      |         |  —  |  ✅  |   ✅   |  N/A  |
+| YAML                         | `language_support.yaml`     |         |  ✅ |  ✅  |   ✅   |  N/A  |
+| Zig                          | `language_support.zig`      |         |  ✅ |  ✅  |   ✅   |   ✅  |
 
 ---
 
-✅ supported · — not supported yet · N/A does not apply
-
-Debugging for Python uses the project's own Python (from its venv or
+✅ supported<br>
+— not yet supported<br>
+N/A does not apply<br>
+<br>
+Notes: Debugging for Python uses the project's own Python (from its venv or
 devShell) to run the program being debugged.
 
 Debugging for Lua is for Lua running inside Neovim, such as your config or a
 plugin, through [osv](https://github.com/jbyuki/one-small-step-for-vimkind).
 In the Neovim that runs the code, start the debug server with `<leader>dns`.
-In a second Neovim, set breakpoints and start the "Attach to running Neovim"
-configuration (`<F5>`). Then make the first Neovim run the code.
+In a second Neovim instance, set breakpoints and start the "Attach to running Neovim"
+configuration (`<F5>`). Then make the first Neovim instance run the code.
 
 ### Platform differences
 
@@ -140,15 +148,15 @@ configuration (`<F5>`). Then make the first Neovim run the code.
 \*macOS lets a debugger take control of a program only after a user
 approves it, which can't happen inside a Nix build. CI skips the debuggers
 for compiled languages (Assembly, C / C++, Go, Rust and Zig) on macOS. They are
-installed and configured, but not tested.
+installed and configured, but not tested by CI.
 
 ### Choosing languages
 
-The flake provides two ready-made packages:
+The flake provides two pre-configured packages:
 
 - `packages.<system>.default`: Lua, Nix and Bash
 - `packages.<system>.full`: every language, every debugger and every
-  Treesitter grammar (this is also what the Docker image ships)
+  Treesitter grammar (this is the default for the Docker image)
 
 To customize your language support, extend the default package:
 
@@ -168,48 +176,115 @@ nixvim-flake.packages.${system}.default.extend {
 Other switches:
 
 - `language_support.debug.enable` (default `true`) sets the default for
-  every language's `debug.enable`. Set it to `false` to drop all debuggers;
-  a language's own `debug.enable` still wins, so you can turn debugging back
-  on for just one. With no debuggers enabled, the DAP plugins are excluded.
+  every language's `debug.enable`. Set it to `false` to disable debuggers by default;
+  With it set to false, each language must individually set `debug.enable`, to
+  override it. With no debuggers enabled, the DAP plugins are excluded.
 - `language_support.allGrammars` (default `false`) installs every Treesitter
   grammar instead of just the base set plus the enabled languages' grammars.
 - `language_support.nix.nixd.nixosConfiguration` and
-  `language_support.nix.nixd.homeConfiguration` name the flake outputs nixd
-  should read NixOS / home-manager options from, e.g. `"my-laptop"` and
-  `"me@my-laptop"`.
+  `language_support.nix.nixd.homeConfiguration` configure NixOS / home-manager 
+  options nixd should read from, e.g. `"my-laptop"` and `"me@my-laptop"`.
 
-To bring the whole configuration into your own nixvim, home-manager or NixOS
-setup, import `nixvimModules.default`. The flake's package overlays are not
-applied for you in that case.
+To provide the whole configuration for your own nixvim, home-manager or NixOS
+config, import `nixvimModules.default`. The flake's package overlays will not be
+applied.
 
 ## Plugins
 
-- [blink.cmp](https://github.com/Saghen/blink.cmp) - Code completion
-- [conform](https://github.com/stevearc/conform.nvim) - Formatter plugin
+Plugins marked with a Language are installed only when that language is enabled.
+The debugging plugins are installed only the language has its debugger enabled.
+
+### Completion
+
+- [blink.cmp](https://github.com/saghen/blink.cmp) - Code completion
+- [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) - Snippet collection
+- [lspkind](https://github.com/onsails/lspkind.nvim) - Icons in the completion menu
+- [LuaSnip](https://github.com/L3MON4D3/LuaSnip) - Snippet engine
+- [nvim-autopairs](https://github.com/windwp/nvim-autopairs) - Close brackets and quotes automatically
+
+### Debugging
+
+- [nvim-dap](https://codeberg.org/mfussenegger/nvim-dap) - Debug Adapter Protocol client
+- [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) - Debugger UI
+- [nvim-dap-virtual-text](https://github.com/theHamsta/nvim-dap-virtual-text) - Variable values as virtual text
+- [telescope-dap](https://github.com/nvim-telescope/telescope-dap.nvim) - Telescope pickers for breakpoints, frames and variables
+
+### Editing and Git
+
+- [diffview](https://github.com/sindrets/diffview.nvim) - Diff and file history views
 - [fugitive](https://github.com/tpope/vim-fugitive) - Git wrapper
-- [gitsigns](https://github.com/lewis6991/gitsigns.nvim) - Git integration for buffers
-- [harpoon](https://github.com/ThePrimeagen/harpoon) - Fast file/buffer switching
-- [lualine](https://github.com/nvim-lualine/lualine.nvim) - Statusline
-- [luasnip](https://github.com/L3MON4D3/LuaSnip) - Snippet engine
-- [noice](https://github.com/folke/noice.nvim) - Experimental messaging, cmdline, and popupmenu UI
-- [nvim-dap-go](https://github.com/leoluz/nvim-dap-go) - go configuration extension for DAP (Go)
-- [nvim-dap-python](https://github.com/mfussenegger/nvim-dap-python) - python configuration extension for DAP (Python)
-- [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) - nvim-dap UI
-- [nvim-dap-virtual-text](https://github.com/theHamsta/nvim-dap-virtual-text) - debugger virtual text
-- [nvim-dap](https://github.com/mfussenegger/nvim-dap) - Debug adapter protocol client
-- [nvim-lint](https://github.com/mfussenegger/nvim-lint) - Async linter plugin
-- [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) - Language Server Protocol config tool
-- [nvim-notify](https://github.com/rcarriga/nvim-notify) - Notification manager
-- [nvim-tree](https://github.com/nvim-tree/nvim-tree.lua) - File explorer sidebar
-- [nvim-ufo](https://github.com/kevinhwang91/nvim-ufo) - Ultra Fold in Neovim
-- [oil](https://github.com/stevearc/oil.nvim) - File explorer
-- [one-small-step-for-vimkind](https://github.com/jbyuki/one-small-step-for-vimkind) - Debug adapter for Lua running inside Neovim (Lua)
-- [telescope](https://github.com/nvim-telescope/telescope.nvim) - Fuzzyfinder
-- [treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) - Syntax aware text-objects
-- [treesitter](https://github.com/nvim-treesitter/nvim-treesitter?tab=readme-ov-file) - Parsing system interface
-- [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) - Rust tooling and rust-analyzer management (Rust)
-- [typescript-tools-nvim](https://github.com/pmizio/typescript-tools.nvim) - lua Typescript LS replacement (Web)
+- [git-worktree](https://github.com/polarmutex/git-worktree.nvim) - Switch between git worktrees
+- [gitsigns](https://github.com/lewis6991/gitsigns.nvim) - Git changes in the sign column
+- [hex](https://github.com/RaafatTurki/hex.nvim) - Hex editing
+- [mini.nvim](https://github.com/nvim-mini/mini.nvim) - Commenting, icons and help docs (mini.comment, mini.icons, mini.doc)
+- [neogit](https://github.com/NeogitOrg/neogit) - Git interface
 - [undotree](https://github.com/mbbill/undotree) - Undo history visualizer
+- [vim-dadbod](https://github.com/tpope/vim-dadbod) - Database client, with
+  [vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui) and
+  [vim-dadbod-completion](https://github.com/kristijanhusak/vim-dadbod-completion)
+
+### Folding
+
+- [nvim-ufo](https://github.com/kevinhwang91/nvim-ufo) - Better folds
+
+### LSP, Linting and Formatting
+
+- [conform](https://github.com/stevearc/conform.nvim) - Formatters
+- [nvim-lint](https://codeberg.org/mfussenegger/nvim-lint) - Linters
+- [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) - Language server configurations
+- [trouble](https://github.com/folke/trouble.nvim) - Diagnostics list
+
+### Navigation and Keymaps
+
+- [flash](https://github.com/folke/flash.nvim) - Jump anywhere with a few keys
+- [harpoon](https://github.com/ThePrimeagen/harpoon) - Fast file/buffer switching
+- [nvim-tree](https://github.com/nvim-tree/nvim-tree.lua) - File explorer sidebar
+- [oil](https://github.com/stevearc/oil.nvim) - File explorer that edits like a buffer
+- [persistence](https://github.com/folke/persistence.nvim) - Session saving and restoring
+- [which-key](https://github.com/folke/which-key.nvim) - Shows available keymaps
+
+### Search
+
+- [telescope](https://github.com/nvim-telescope/telescope.nvim) - Fuzzy finder, with these extensions:
+  - [file-browser](https://github.com/nvim-telescope/telescope-file-browser.nvim)
+  - [fzf-native](https://github.com/nvim-telescope/telescope-fzf-native.nvim)
+  - [live-grep-args](https://github.com/nvim-telescope/telescope-live-grep-args.nvim)
+  - [telescope-cc](https://github.com/olacin/telescope-cc.nvim) - Conventional commits
+  - [telescope-repo](https://github.com/cljoly/telescope-repo.nvim)
+  - [ui-select](https://github.com/nvim-telescope/telescope-ui-select.nvim)
+  - [undo](https://github.com/debugloop/telescope-undo.nvim)
+  - [zoxide](https://github.com/jvgrootveld/telescope-zoxide)
+- [neoclip](https://github.com/AckslD/nvim-neoclip.lua) - Clipboard history
+- [todo-comments](https://github.com/folke/todo-comments.nvim) - Highlight and search TODO comments
+
+### Styling
+
+- [Tokyo Night](https://github.com/folke/tokyonight.nvim) - Colorscheme
+- [lualine](https://github.com/nvim-lualine/lualine.nvim) - Statusline
+- [noice](https://github.com/folke/noice.nvim) - Messages, cmdline and popupmenu UI
+- [nvim-notify](https://github.com/rcarriga/nvim-notify) - Notification manager
+- [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) - File icons
+- [rainbow-delimiters](https://gitlab.com/HiPhish/rainbow-delimiters.nvim) - Color matching brackets
+- [snacks](https://github.com/folke/snacks.nvim) - Dashboard, indent guides, dimming, zen mode and keymaps
+- [twilight](https://github.com/folke/twilight.nvim) - Dim inactive code
+
+### Treesitter
+
+- [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) - Parsing system interface
+- [nvim-treesitter-context](https://github.com/nvim-treesitter/nvim-treesitter-context) - Keep the current function's header in view
+- [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) - Syntax aware text-objects
+- [ninjection](https://github.com/pete3n/ninjection.nvim) - Edit injected languages with Treesitter and LSP support
+
+### Language-specific
+
+- [csvview](https://github.com/hat0uma/csvview.nvim) - Aligned column view (CSV)
+- [lazydev](https://github.com/folke/lazydev.nvim) - Neovim Lua API completion (Lua)
+- [nvim-dap-go](https://github.com/leoluz/nvim-dap-go) - Go debugging configuration (Go)
+- [nvim-dap-python](https://codeberg.org/mfussenegger/nvim-dap-python) - Python debugging configuration (Python)
+- [one-small-step-for-vimkind](https://github.com/jbyuki/one-small-step-for-vimkind) - Debug adapter for Lua running inside Neovim (Lua)
+- [render-markdown](https://github.com/MeanderingProgrammer/render-markdown.nvim) - Rendered Markdown in the buffer (Markdown)
+- [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) - Rust tooling and rust-analyzer management (Rust)
+- [typescript-tools](https://github.com/pmizio/typescript-tools.nvim) - TypeScript language server in Lua (Web)
 
 ## Resources
 
