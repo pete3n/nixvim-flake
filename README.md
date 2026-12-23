@@ -31,7 +31,6 @@ to download and install the Nix package manager for your system.
 
 Once you have the package manager installed, enable flake support by adding
 the following line to ~/.config/nix/nix.conf or /etc/nix/nix.conf:
-
 ```
 experimental-features = nix-command flakes
 ```
@@ -42,37 +41,37 @@ You will need to restart your shell or terminal session for the setting to take 
 
 To use Neovim from the dev-shell, clone this repo with:
 
-```
+```sh
 git clone https://github.com/pete3n/nixvim-flake.git
 ```
 
 cd to the repo and enter the dev-shell environment with:
 
-```
+```sh
 nix develop
 ```
 
 or run it directly from Github with:
 
-```
+```sh
 nix develop github:pete3n/nixvim-flake
 ```
 
 You can create a persistent profile link for the development environment with:
 
-```
+```sh
 nix develop --profile ./nixvim
 ```
 
 "nixvim" is an arbitrary name. Use whatever name you like. This will create a
 symlink to the Nix store environment derivation. You can re-open the profile with:
 
-```
+```sh
 nix develop ./nixvim
 ```
 
 Include as a flake input with:
-```
+```nix
   inputs = {
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -80,6 +79,24 @@ Include as a flake input with:
       url = "github:pete3n/nixvim-flake?ref=main";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+```
+Or from flakehub with Determinate Nix:
+
+[![FlakeHub](https://img.shields.io/endpoint?url=https://flakehub.com/f/pete3n/nixvim-flake/badge)](https://flakehub.com/flake/pete3n/nixvim-flake)
+
+```nix
+{
+  inputs = {
+    nixpkgs-unstable.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    nixvim-flake = {
+      url = "https://flakehub.com/f/pete3n/nixvim-flake/0.1.0";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
+  outputs = { self, nixvim-flake }: {
+    # Use in your outputs
+  };
+}
 ```
 
 ## Styling
