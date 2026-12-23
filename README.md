@@ -102,7 +102,7 @@ default closure small.
 | Go                           | `language_support.go`       |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | JSON                         | `language_support.json`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Lua                          | `language_support.lua`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
-| Make                         | `language_support.make`     |   off   |  —  |  ✔   |   —    |   —   |
+| Make                         | `language_support.make`     |   off   |  ✔  |  ✔   |   ✔    |   —   |
 | Markdown                     | `language_support.markdown` |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Nix                          | `language_support.nix`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
 | Python                       | `language_support.python`   |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
