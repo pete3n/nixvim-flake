@@ -15,6 +15,7 @@
   "python"
   "rust"
   "web"
+  "xml"
   "yaml"
   "zig"
 ]
