@@ -1,12 +1,19 @@
-# Make: checkmake runs through none-ls, which shows up as the "null-ls"
-# LSP client. There is no formatter yet (mbake is a TODO).
+# Make: autotools-language-server is the LSP (checked only for attaching),
+# mbake formats and checkmake lints through nvim-lint.
 {
   filetype = "make";
   grammar.fixture = "check/Makefile";
   lsp = {
-    client = "null-ls";
+    client = "autotools_ls";
     fixture = "check/Makefile";
-    save = true;
+  };
+  format = {
+    input = "format/input/Makefile";
+    expected = "format/expected/Makefile";
+  };
+  lint = {
+    linter = "checkmake";
+    fixture = "check/Makefile";
     # checkmake 0.3 reworded this from "Missing required phony target".
     message = "Required target \"all\" is missing";
   };

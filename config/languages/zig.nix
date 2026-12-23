@@ -22,10 +22,13 @@ in
         extraPackages = with pkgs; [
           zig
           zls
+          # The Zig linter. pkgs.zlint is an unrelated X.509 certificate linter.
+          zig-zlint
         ];
 
-        # zls also formats, through conform's lsp_fallback.
         lsp.servers.zls.enable = true;
+
+        plugins.lint.lintersByFt.zig = [ "zlint" ];
 
         language_support.grammars = [ langLib.grammars.zig ];
       }

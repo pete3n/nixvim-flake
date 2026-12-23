@@ -6,6 +6,7 @@
   "bash"
   "c"
   "cmake"
+  "csv"
   "go"
   "json"
   "lua"
