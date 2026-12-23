@@ -101,16 +101,16 @@ default closure small.
 | CMake                        | `language_support.cmake`    |   off   |  ✔  |  —   |   ✔    |   —   |
 | CSV, TSV, PSV                | `language_support.csv`      |   off   | N/A | N/A  |  N/A   |  N/A  |
 | Go                           | `language_support.go`       |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| JSON                         | `language_support.json`     |   off   |  ✔  |  —   |   ✔    |  N/A  |
+| JSON                         | `language_support.json`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Lua                          | `language_support.lua`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
-| Make                         | `language_support.make`     |   off   |  —  |  ✔   |   —    |   —   |
+| Make                         | `language_support.make`     |   off   |  ✔  |  ✔   |   ✔    |   —   |
 | Markdown                     | `language_support.markdown` |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Nix                          | `language_support.nix`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
 | Python                       | `language_support.python`   |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | Rust                         | `language_support.rust`     |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   |  ✔  |  ✔   |   ✔    |   —   |
 | YAML                         | `language_support.yaml`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
-| Zig                          | `language_support.zig`      |   off   |  ✔  |  —   |   ✔    |   ✔   |
+| Zig                          | `language_support.zig`      |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 
 ---
 
