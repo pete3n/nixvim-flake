@@ -647,8 +647,50 @@ elseif spec.debug then
 			return frame
 		end
 
+		-- Some debuggers attach to a program that is already running instead
+		-- of starting it: osv debugs Lua inside another Neovim. For those the
+		-- spec has a debuggee: a second headless Neovim, sharing this one's
+		-- plugins, runs debuggee.setup (Lua that starts the debug server)
+		-- before we attach, and runs the Ex command debuggee.run on the
+		-- fixture after we attach.
+		local debuggee = nil
+		local function start_debuggee()
+			debuggee = vim.fn.jobstart({ vim.v.progpath, "-u", "NONE", "-i", "NONE", "-n", "--embed", "--headless" }, {
+				rpc = true,
+			})
+			if debuggee <= 0 then
+				error("could not start the Neovim to debug")
+			end
+			vim.fn.rpcrequest(debuggee, "nvim_exec_lua", "vim.o.runtimepath = ...", { vim.o.runtimepath })
+			vim.fn.rpcrequest(debuggee, "nvim_exec_lua", "vim.o.packpath = ...", { vim.o.packpath })
+			vim.fn.rpcrequest(debuggee, "nvim_exec_lua", debug_spec.debuggee.setup, {})
+		end
+		local function run_in_debuggee(session)
+			-- Run the code only once nvim-dap has sent the breakpoints, or it
+			-- would run past them.
+			if not vim.wait(10000, function()
+				return session and session.initialized
+			end, 100) then
+				error("attached, but nvim-dap never finished setting the breakpoints")
+			end
+			-- A notification, not a request: the debuggee stops at the
+			-- breakpoint and won't answer until it continues.
+			local fixture_path = vim.fn.getcwd() .. "/" .. debug_spec.fixture
+			vim.fn.rpcnotify(debuggee, "nvim_command", debug_spec.debuggee.run .. " " .. vim.fn.fnameescape(fixture_path))
+		end
+
 		local passed, problem = pcall(function()
+			if debug_spec.debuggee then
+				start_debuggee()
+			end
 			start_session()
+			if debug_spec.debuggee then
+				-- Wait for the session to appear before asking it anything.
+				vim.wait(10000, function()
+					return dap.session() ~= nil
+				end, 100)
+				run_in_debuggee(dap.session())
+			end
 			wait_for_stop()
 			local session = dap.session()
 			local frame = wait_for_frame(session, nil)
@@ -709,6 +751,9 @@ elseif spec.debug then
 			end, 100)
 		end
 		dap.clear_breakpoints()
+		if debuggee and debuggee > 0 then
+			vim.fn.jobstop(debuggee)
+		end
 
 		if not passed then
 			local output = vim.trim(table.concat(adapter_output, ""))
