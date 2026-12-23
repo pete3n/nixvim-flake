@@ -1,0 +1,71 @@
+# Changelog
+
+All notable changes to this flake are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 23-Dec-2026
+
+The first tagged release.
+
+### Outputs
+
+Built and tested on x86_64-linux, aarch64-linux and aarch64-darwin.
+
+- `packages.<system>.default`: Neovim with the default Languages on.
+- `packages.<system>.full`: every Language, every debugger and every
+  Treesitter grammar.
+- `packages.<system>.dockerImage` (Linux only): the `full` package in a
+  container.
+- `devShells.<system>.default`: a shell with the `default` package.
+- `nixvimModules.default`: the whole configuration, for your own nixvim,
+  home-manager or NixOS config.
+
+### Languages
+
+Each Language is switched on or off with `language_support.<name>.enable`, and
+its debugger with `language_support.<name>.debug.enable`. On by default:
+Bash, CSV, JSON, Lua, Markdown, Nix, Python, TOML, XML and YAML.
+
+| Language | LSP | Lint | Format | Debug |
+| --- | --- | --- | --- | --- |
+| Assembly | asm-lsp | | asmfmt | gdb (Linux), lldb (macOS) |
+| Bash | bash-language-server | shellcheck | shfmt | bashdb |
+| C / C++ | clangd | clang-tidy | astyle | gdb (Linux), lldb (macOS) |
+| CMake | cmake-language-server | cmake-lint | cmake-format | |
+| CSV, TSV, PSV | | | | |
+| Go | gopls | golangci-lint | goimports, gofumpt, golines | delve |
+| JSON | vscode-json-language-server | (by the LSP) | prettier | |
+| Lua | lua-language-server | luacheck | stylua | osv (Lua inside Neovim) |
+| Make | autotools-language-server | checkmake | mbake | |
+| Markdown | marksman | markdownlint | prettier | |
+| Nix | nixd | nix | nixfmt | |
+| Python | ruff | ruff | ruff | debugpy |
+| Rust | rust-analyzer (rustaceanvim) | clippy | rustfmt | codelldb |
+| TOML | tombi | (by the LSP) | tombi | |
+| Web (JS, TS, JSX, HTML, CSS) | typescript-tools, cssls, superhtml, eslint | (by eslint) | prettier | |
+| XML | | xmllint | xmllint | |
+| YAML | yaml-language-server | yamllint | prettier | |
+| Zig | zls | zlint | zig fmt (through zls) | lldb |
+
+CSV, TSV and PSV get Treesitter grammars and csvview.nvim for column display.
+
+### Testing
+
+- `nix flake check` builds every package, starts Neovim cleanly, builds each
+  Language on its own, and checks that the configuration with no Languages
+  contains no heavy toolchains.
+- Functional Tests (`functionalTests.<system>.all`) open a real file for each
+  Language and confirm that the LSP attaches, the linter reports, the
+  formatter rewrites the file and the debugger stops at a breakpoint. macOS
+  CI skips the debuggers for compiled Languages, because macOS needs a user to
+  approve a debugger.
+
+### Known limitations
+
+- Assembly support assumes x86-64 by default, and asmfmt reformats in Go's
+  assembly style.
+- CMake, Make and Web have no debugger yet.
+- Lua debugging covers Lua running inside Neovim only, not standalone scripts.
+
+[0.1.0]: https://github.com/pete3n/nixvim-flake/releases/tag/v0.1.0

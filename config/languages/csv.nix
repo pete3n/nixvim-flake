@@ -13,6 +13,7 @@ in
   options.language_support.csv = langLib.mkLanguageOptions {
     inherit config;
     name = "CSV";
+    defaultEnable = true;
   };
 
   # CSV has no useful LSP, formatter or linter. What helps is seeing the

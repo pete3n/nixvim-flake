@@ -17,7 +17,8 @@
     ./styling.nix
   ];
 
-  # Lua, Nix and Bash are on by default; every other Language is opt-in through
+  # Bash, CSV, JSON, Lua, Markdown, Nix, Python, TOML, XML and YAML are on by
+  # default; every other Language is opt-in through
   # language_support.<name>.enable. See README "Choosing languages".
 
   # No plugin here uses the Python or Ruby remote-plugin hosts, and each

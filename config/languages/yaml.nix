@@ -13,6 +13,7 @@ in
   options.language_support.yaml = langLib.mkLanguageOptions {
     inherit config;
     name = "YAML";
+    defaultEnable = true;
   };
 
   config = lib.mkIf cfg.enable {

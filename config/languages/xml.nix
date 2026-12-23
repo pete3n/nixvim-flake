@@ -14,6 +14,7 @@ in
   options.language_support.xml = langLib.mkLanguageOptions {
     inherit config;
     name = "XML";
+    defaultEnable = true;
   };
 
   config = lib.mkIf cfg.enable {

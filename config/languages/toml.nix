@@ -13,6 +13,7 @@ in
   options.language_support.toml = langLib.mkLanguageOptions {
     inherit config;
     name = "TOML";
+    defaultEnable = true;
   };
 
   config = lib.mkIf cfg.enable {
