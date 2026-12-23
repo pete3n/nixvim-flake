@@ -14,6 +14,7 @@
   "nix"
   "python"
   "rust"
+  "toml"
   "web"
   "yaml"
   "zig"
