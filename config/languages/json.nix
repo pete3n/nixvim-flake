@@ -25,8 +25,6 @@ in
       formatters = langLib.prettierFormatters;
     };
 
-    # TODO: Find a replacement for nodePackages.jsonlint
-
     # The json grammar also covers .jsonc files.
     language_support.grammars = [ langLib.grammars.json ];
   };
