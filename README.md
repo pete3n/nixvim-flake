@@ -99,6 +99,7 @@ default closure small.
 | Bash / sh                    | `language_support.bash`     |   on    |  ✔  |  ✔   |   ✔    |   ✔   |
 | C / C++                      | `language_support.c`        |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | CMake                        | `language_support.cmake`    |   off   |  ✔  |  —   |   ✔    |   —   |
+| CSV, TSV, PSV                | `language_support.csv`      |   off   | N/A | N/A  |  N/A   |  N/A  |
 | Go                           | `language_support.go`       |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | JSON                         | `language_support.json`     |   off   |  ✔  |  —   |   ✔    |  N/A  |
 | Lua                          | `language_support.lua`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
