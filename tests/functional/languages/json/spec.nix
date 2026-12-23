@@ -1,4 +1,5 @@
-# JSON: jsonls reports syntax errors; prettier formats.
+# JSON: jsonls reports syntax errors and duplicate keys, so there is no
+# separate linter; prettier formats.
 {
   filetype = "json";
   grammar.fixture = "format/expected.json";

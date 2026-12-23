@@ -13,6 +13,14 @@
     expected = "format/expected.zig";
     waitForLsp = "zls";
   };
+  # zlint lints every .zig file under the working directory and nvim-lint
+  # keeps the ones for this buffer. Its no-print rule (on by default) flags
+  # std.debug.print.
+  lint = {
+    linter = "zlint";
+    fixture = "lint/print.zig";
+    message = "Using `std.debug.print` is not allowed";
+  };
   # Built with -fllvm: Zig's own code generator (its default for Debug
   # builds on x86_64) writes debug info LLDB can't read, so LLDB stops at the
   # breakpoint but shows no local variables. That depends on how a program

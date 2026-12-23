@@ -98,9 +98,9 @@ default closure small.
 | Assembly                     | `language_support.asm`      |   off   |  ✔  |  —   |   ✔    |   ✔   |
 | Bash / sh                    | `language_support.bash`     |   on    |  ✔  |  ✔   |   ✔    |   ✔   |
 | C / C++                      | `language_support.c`        |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| CMake                        | `language_support.cmake`    |   off   |  ✔  |  —   |   ✔    |   —   |
+| CMake                        | `language_support.cmake`    |   off   |  ✔  |  ✔   |   ✔    |   —   |
 | Go                           | `language_support.go`       |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| JSON                         | `language_support.json`     |   off   |  ✔  |  —   |   ✔    |  N/A  |
+| JSON                         | `language_support.json`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Lua                          | `language_support.lua`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
 | Make                         | `language_support.make`     |   off   |  ✔  |  ✔   |   ✔    |   —   |
 | Markdown                     | `language_support.markdown` |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
@@ -109,7 +109,7 @@ default closure small.
 | Rust                         | `language_support.rust`     |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   |  ✔  |  ✔   |   ✔    |   —   |
 | YAML                         | `language_support.yaml`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
-| Zig                          | `language_support.zig`      |   off   |  ✔  |  —   |   ✔    |   ✔   |
+| Zig                          | `language_support.zig`      |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 
 ---
 
