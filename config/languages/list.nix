@@ -17,6 +17,7 @@
   "rust"
   "toml"
   "web"
+  "xml"
   "yaml"
   "zig"
 ]

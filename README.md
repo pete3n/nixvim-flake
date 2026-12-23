@@ -110,6 +110,7 @@ default closure small.
 | Rust                         | `language_support.rust`     |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | TOML                         | `language_support.toml`     |   off   |  ✔  |  ✔¹  |   ✔    |  N/A  |
 | Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   |  ✔  |  ✔   |   ✔    |   —   |
+| XML                          | `language_support.xml`      |   off   |  —  |  ✔   |   ✔    |  N/A  |
 | YAML                         | `language_support.yaml`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Zig                          | `language_support.zig`      |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 
