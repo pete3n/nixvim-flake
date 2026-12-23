@@ -16,20 +16,24 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    extraPackages = [
-      pkgs.mbake # Makefile formatter - TODO: implement
+    extraPackages = with pkgs; [
+      autotools-language-server
+      checkmake
+      mbake
     ];
 
-    plugins.none-ls = {
-      enable = true;
-      sources.diagnostics.checkmake = {
-        enable = true;
-        # checkmake 0.3 prints "Error: violations found" on stderr whenever
-        # it finds a problem. none-ls takes any stderr as a failed run and
-        # drops the diagnostics, so a bad Makefile would look clean.
-        settings.ignore_stderr = true;
-      };
+    # Also covers automake (Makefile.am) and autoconf (configure.ac) files.
+    lsp.servers.autotools_ls.enable = true;
+
+    plugins.conform-nvim.settings = {
+      # conform calls mbake's formatter "bake".
+      formatters_by_ft.make = [ "bake" ];
+      formatters.bake.command = lib.getExe pkgs.mbake;
     };
+
+    # checkmake prints "Error: violations found" on stderr whenever it finds
+    # a problem. nvim-lint reads only stdout here, so that line is ignored.
+    plugins.lint.lintersByFt.make = [ "checkmake" ];
 
     language_support.grammars = [ langLib.grammars.make ];
   };
