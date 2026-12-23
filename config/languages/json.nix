@@ -13,6 +13,7 @@ in
   options.language_support.json = langLib.mkLanguageOptions {
     inherit config;
     name = "JSON";
+    defaultEnable = true;
   };
 
   config = lib.mkIf cfg.enable {

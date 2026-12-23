@@ -13,6 +13,7 @@ in
   options.language_support.python = langLib.mkLanguageOptions {
     inherit config;
     name = "Python";
+    defaultEnable = true;
     hasDebug = true;
   };
 

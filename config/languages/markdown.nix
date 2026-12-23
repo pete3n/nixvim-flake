@@ -13,13 +13,17 @@ in
   options.language_support.markdown = langLib.mkLanguageOptions {
     inherit config;
     name = "Markdown";
+    defaultEnable = true;
   };
 
   config = lib.mkIf cfg.enable {
     extraPackages = with pkgs; [
       marksman
       markdownlint-cli
-      python311Packages.pylatexenc # LaTeX rendering for render-markdown
+      # latex2text, which render-markdown uses to show LaTeX. Taken from the
+      # default python3 so it shares the interpreter other Languages
+      # already install instead of bringing a second one.
+      python3Packages.pylatexenc
     ];
 
     lsp.servers.marksman.enable = true;

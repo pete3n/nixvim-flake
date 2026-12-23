@@ -57,7 +57,7 @@
 
       /*
         Neovim build variants:
-          default - Lua, Nix and Bash (the option defaults)
+          default - the Languages whose option defaults to on (see README)
           full    - every Language, every debugger, every grammar
           bare    - no Languages at all; used for the Neovim checks
       */

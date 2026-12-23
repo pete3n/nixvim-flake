@@ -1,11 +1,11 @@
 # Nixvim Dev-shell Environment
-<br>
-This is a Nix flake that provides outputs for a fully configure Neovim built with 
-the [Nixvim project](https://github.com/nix-community/nixvim).<br>
-<br>
-My desire was to use my own opinionated defaults to provide a "batteries included" 
-project for anyone wanting to get started with Nix and Neovim. 
-<br>
+
+This is a Nix flake that provides outputs for a fully configured Neovim built with
+the [Nixvim project](https://github.com/nix-community/nixvim).
+
+My desire was to use my own opinionated defaults to provide a "batteries included"
+project for anyone wanting to get started with Nix and Neovim.
+
 This flake provides a package, dockerImage, and development shell with Neovim
 fully configured with LSPs, linters, formatters, debuggers, styling, and
 popular navigation plugins. It supports a number of languages which can be
@@ -105,19 +105,19 @@ This table shows the current support and default configuration for languages:
 | Bash / sh                    | `language_support.bash`     | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
 | C / C++                      | `language_support.c`        |         |  ✅ |  ✅  |   ✅   |   ✅  |
 | CMake                        | `language_support.cmake`    |         |  ✅ |  —   |   ✅   |   —   |
-| CSV, TSV, PSV                | `language_support.csv`      |         | N/A | N/A  |  N/A   |  N/A  |
+| CSV, TSV, PSV                | `language_support.csv`      | **on**  | N/A | N/A  |  N/A   |  N/A  |
 | Go                           | `language_support.go`       |         |  ✅ |  ✅  |   ✅   |   ✅  |
-| JSON                         | `language_support.json`     |         |  ✅ |  ✅  |   ✅   |  N/A  |
+| JSON                         | `language_support.json`     | **on**  |  ✅ |  ✅  |   ✅   |  N/A  |
 | Lua                          | `language_support.lua`      | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
 | Make                         | `language_support.make`     |         |  ✅ |  ✅  |   ✅   |   —   |
-| Markdown                     | `language_support.markdown` |         |  ✅ |  ✅  |   ✅   |  N/A  |
+| Markdown                     | `language_support.markdown` | **on**  |  ✅ |  ✅  |   ✅   |  N/A  |
 | Nix                          | `language_support.nix`      | **on**  |  ✅ |  ✅  |   ✅   |   —   |
-| Python                       | `language_support.python`   |         |  ✅ |  ✅  |   ✅   |   ✅  |
+| Python                       | `language_support.python`   | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
 | Rust                         | `language_support.rust`     |         |  ✅ |  ✅  |   ✅   |   ✅  |
-| TOML                         | `language_support.toml`     |         |  ✅ |  ✅  |   ✅   |  N/A  |
+| TOML                         | `language_support.toml`     | **on**  |  ✅ |  ✅  |   ✅   |  N/A  |
 | Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |         |  ✅ |  ✅  |   ✅   |   —   |
-| XML                          | `language_support.xml`      |         |  —  |  ✅  |   ✅   |  N/A  |
-| YAML                         | `language_support.yaml`     |         |  ✅ |  ✅  |   ✅   |  N/A  |
+| XML                          | `language_support.xml`      | **on**  |  —  |  ✅  |   ✅   |  N/A  |
+| YAML                         | `language_support.yaml`     | **on**  |  ✅ |  ✅  |   ✅   |  N/A  |
 | Zig                          | `language_support.zig`      |         |  ✅ |  ✅  |   ✅   |   ✅  |
 
 ---
@@ -154,7 +154,8 @@ installed and configured, but not tested by CI.
 
 The flake provides two pre-configured packages:
 
-- `packages.<system>.default`: Lua, Nix and Bash
+- `packages.<system>.default`: Bash, CSV, JSON, Lua, Markdown, Nix, Python,
+  TOML, XML and YAML
 - `packages.<system>.full`: every language, every debugger and every
   Treesitter grammar (this is the default for the Docker image)
 
