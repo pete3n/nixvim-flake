@@ -98,7 +98,7 @@ default closure small.
 | Assembly                     | `language_support.asm`      |   off   |  ✔  |  —   |   ✔    |   ✔   |
 | Bash / sh                    | `language_support.bash`     |   on    |  ✔  |  ✔   |   ✔    |   ✔   |
 | C / C++                      | `language_support.c`        |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| CMake                        | `language_support.cmake`    |   off   |  ✔  |  —   |   ✔    |   —   |
+| CMake                        | `language_support.cmake`    |   off   |  ✔  |  ✔   |   ✔    |   —   |
 | Go                           | `language_support.go`       |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | JSON                         | `language_support.json`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Lua                          | `language_support.lua`      |   on    |  ✔  |  ✔   |   ✔    |   —   |

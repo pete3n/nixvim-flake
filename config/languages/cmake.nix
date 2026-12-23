@@ -16,17 +16,22 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    extraPackages = [ pkgs.cmake-language-server ];
+    extraPackages = [
+      pkgs.cmake-language-server
+      # nvim-lint runs a bare "cmake-lint", so its package must be on PATH.
+      pkgs.cmake-format
+    ];
 
     lsp.servers.cmake.enable = true;
 
     plugins.conform-nvim.settings = {
-      # conform's built-in formatter is called cmake_format (underscore). The
-      # dashed name made a new formatter with no arguments, which never
-      # reformatted anything.
+      # conform's built-in formatter is called cmake_format.
       formatters_by_ft.cmake = [ "cmake_format" ];
       formatters.cmake_format.command = lib.getExe pkgs.cmake-format;
     };
+
+    # cmake-lint comes in the cmake-format package.
+    plugins.lint.lintersByFt.cmake = [ "cmake_lint" ];
 
     language_support.grammars = [ langLib.grammars.cmake ];
   };
