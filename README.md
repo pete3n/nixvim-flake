@@ -95,30 +95,28 @@ default closure small.
 
 | Language                     | Option                      | Default | LSP | Lint | Format | Debug |
 | ---------------------------- | --------------------------- | :-----: | :-: | :--: | :----: | :---: |
-| Assembly                     | `language_support.asm`      |   off   |  ✔  |  —   |   ✔    |   ✔   |
-| Bash / sh                    | `language_support.bash`     |   on    |  ✔  |  ✔   |   ✔    |   ✔   |
-| C / C++                      | `language_support.c`        |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| CMake                        | `language_support.cmake`    |   off   |  ✔  |  —   |   ✔    |   —   |
+| Assembly (x86-64, AArch64)   | `language_support.asm`      |   off   |  ✅ |  —   |   ✅   |   ✅  |
+| Bash / sh                    | `language_support.bash`     | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
+| C / C++                      | `language_support.c`        |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
+| CMake                        | `language_support.cmake`    |   off   |  ✅ |  —   |   ✅   |   —   |
 | CSV, TSV, PSV                | `language_support.csv`      |   off   | N/A | N/A  |  N/A   |  N/A  |
-| Go                           | `language_support.go`       |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| JSON                         | `language_support.json`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
-| Lua                          | `language_support.lua`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
-| Make                         | `language_support.make`     |   off   |  ✔  |  ✔   |   ✔    |   —   |
-| Markdown                     | `language_support.markdown` |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
-| Nix                          | `language_support.nix`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
-| Python                       | `language_support.python`   |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| Rust                         | `language_support.rust`     |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
-| TOML                         | `language_support.toml`     |   off   |  ✔  |  ✔¹  |   ✔    |  N/A  |
-| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   |  ✔  |  ✔   |   ✔    |   —   |
-| XML                          | `language_support.xml`      |   off   |  —  |  ✔   |   ✔    |  N/A  |
-| YAML                         | `language_support.yaml`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
-| Zig                          | `language_support.zig`      |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
+| Go                           | `language_support.go`       |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
+| JSON                         | `language_support.json`     |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
+| Lua                          | `language_support.lua`      | **on**  |  ✅ |  ✅  |   ✅   |   —   |
+| Make                         | `language_support.make`     |   off   |  ✅ |  ✅  |   ✅   |   —   |
+| Markdown                     | `language_support.markdown` |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
+| Nix                          | `language_support.nix`      | **on**  |  ✅ |  ✅  |   ✅   |   —   |
+| Python                       | `language_support.python`   |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
+| Rust                         | `language_support.rust`     |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
+| TOML                         | `language_support.toml`     |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
+| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   |  ✅ |  ✅  |   ✅   |   —   |
+| XML                          | `language_support.xml`      |   off   |  —  |  ✅  |   ✅   |  N/A  |
+| YAML                         | `language_support.yaml`     |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
+| Zig                          | `language_support.zig`      |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
 
 ---
 
-✔ supported · — not supported yet · N/A does not apply
-
-¹ By the LSP, which reports the problems a separate linter would.
+✅ supported · — not supported yet · N/A does not apply
 
 Debugging for Python uses the project's own Python (from its venv or
 devShell) to run the program being debugged.
@@ -127,10 +125,10 @@ devShell) to run the program being debugged.
 
 | | x86_64-linux | aarch64-linux | aarch64-darwin |
 | --- | :-: | :-: | :-: |
-| `default` and `full` packages | ✔ | ✔ | ✔ |
-| Docker image (`dockerImage`) | ✔ | ✔ | — |
+| `default` and `full` packages | ✅ | ✅ | ✅ |
+| Docker image (`dockerImage`) | ✅ | ✅ | — |
 | C / C++ and Assembly debugger | gdb (rr installed too) | gdb (rr installed too) | lldb |
-| Bash, Go, Python, Rust and Zig debuggers | ✔ | ✔ | ✔ |
+| Bash, Go, Python, Rust and Zig debuggers | ✅ | ✅ | ✅ |
 | Debuggers tested in CI | all | all | Bash and Python\* |
 
 \*macOS lets a debugger take control of a program only after a user
