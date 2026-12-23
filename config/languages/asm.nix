@@ -1,4 +1,14 @@
 # Assembly
+#
+# TODO::
+#   - asmfmt is Go's assembler formatter; on save it restyles GAS and NASM
+#     files to Go's style. Find a better formatter, or use it only for Go
+#     assembly.
+#   - asm-lsp assumes x86-64 and reports no diagnostics without a project
+#     .asm-lsp.toml; other instruction sets (ARM, RISC-V, MIPS, ...) need one.
+#   - The debugger only debugs the machine's own CPU (tested on x86_64 and
+#     aarch64).
+#   - Files Neovim detects as "nasm" aren't covered, and there is no linter.
 {
   config,
   lib,
