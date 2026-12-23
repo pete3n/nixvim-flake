@@ -102,7 +102,7 @@ default closure small.
 | CSV, TSV, PSV                | `language_support.csv`      |   off   | N/A | N/A  |  N/A   |  N/A  |
 | Go                           | `language_support.go`       |   off   |  ✅ |  ✅  |   ✅   |   ✅  |
 | JSON                         | `language_support.json`     |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
-| Lua                          | `language_support.lua`      | **on**  |  ✅ |  ✅  |   ✅   |   —   |
+| Lua                          | `language_support.lua`      | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
 | Make                         | `language_support.make`     |   off   |  ✅ |  ✅  |   ✅   |   —   |
 | Markdown                     | `language_support.markdown` |   off   |  ✅ |  ✅  |   ✅   |  N/A  |
 | Nix                          | `language_support.nix`      | **on**  |  ✅ |  ✅  |   ✅   |   —   |
@@ -120,6 +120,12 @@ default closure small.
 
 Debugging for Python uses the project's own Python (from its venv or
 devShell) to run the program being debugged.
+
+Debugging for Lua is for Lua running inside Neovim, such as your config or a
+plugin, through [osv](https://github.com/jbyuki/one-small-step-for-vimkind).
+In the Neovim that runs the code, start the debug server with `<leader>dns`.
+In a second Neovim, set breakpoints and start the "Attach to running Neovim"
+configuration (`<F5>`). Then make the first Neovim run the code.
 
 ### Platform differences
 
@@ -197,6 +203,7 @@ applied for you in that case.
 - [nvim-tree](https://github.com/nvim-tree/nvim-tree.lua) - File explorer sidebar
 - [nvim-ufo](https://github.com/kevinhwang91/nvim-ufo) - Ultra Fold in Neovim
 - [oil](https://github.com/stevearc/oil.nvim) - File explorer
+- [one-small-step-for-vimkind](https://github.com/jbyuki/one-small-step-for-vimkind) - Debug adapter for Lua running inside Neovim (Lua)
 - [telescope](https://github.com/nvim-telescope/telescope.nvim) - Fuzzyfinder
 - [treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) - Syntax aware text-objects
 - [treesitter](https://github.com/nvim-treesitter/nvim-treesitter?tab=readme-ov-file) - Parsing system interface
