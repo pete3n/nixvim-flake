@@ -108,6 +108,7 @@ default closure small.
 | Nix                          | `language_support.nix`      |   on    |  ✔  |  ✔   |   ✔    |   —   |
 | Python                       | `language_support.python`   |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
 | Rust                         | `language_support.rust`     |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
+| TOML                         | `language_support.toml`     |   off   |  ✔  |  ✔¹  |   ✔    |  N/A  |
 | Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |   off   |  ✔  |  ✔   |   ✔    |   —   |
 | YAML                         | `language_support.yaml`     |   off   |  ✔  |  ✔   |   ✔    |  N/A  |
 | Zig                          | `language_support.zig`      |   off   |  ✔  |  ✔   |   ✔    |   ✔   |
@@ -115,6 +116,8 @@ default closure small.
 ---
 
 ✔ supported · — not supported yet · N/A does not apply
+
+¹ By the LSP, which reports the problems a separate linter would.
 
 Debugging for Python uses the project's own Python (from its venv or
 devShell) to run the program being debugged.
