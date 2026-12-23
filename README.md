@@ -14,13 +14,13 @@ enabled or disabled individually (see [Choosing languages](#choosing-languages))
 ## Status: Current tracking nixpkgs unstable/v27.05
 
 Status of the latest CI run on `main`:<br>
-**Checks** confirm every configuration builds and starts cleanly<br> 
-**Functional** tests confirm each language's server, formatter, linter, grammar 
+**Checks** confirm every configuration builds and starts cleanly<br>
+**Functional** tests confirm each language's server, formatter, linter, grammar
 and debugger function on sample files.
 
-| | x86_64-linux | aarch64-linux | aarch64-darwin |
-| --- | :-: | :-: | :-: |
-| **Checks** | [![checks x86_64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-x86_64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml) | [![checks aarch64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-aarch64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml) | [![checks aarch64-darwin](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-aarch64-darwin.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml) |
+|                |                                                                                                             x86_64-linux                                                                                                             |                                                                                                             aarch64-linux                                                                                                              |                                                                                                              aarch64-darwin                                                                                                              |
+| -------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| **Checks**     |       [![checks x86_64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-x86_64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml)       |       [![checks aarch64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-aarch64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml)       |       [![checks aarch64-darwin](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/checks-aarch64-darwin.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/checks.yml)       |
 | **Functional** | [![functional x86_64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/functional-x86_64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/functional.yml) | [![functional aarch64-linux](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/functional-aarch64-linux.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/functional.yml) | [![functional aarch64-darwin](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pete3n/nixvim-flake/badges/functional-aarch64-darwin.json)](https://github.com/pete3n/nixvim-flake/actions/workflows/functional.yml) |
 
 ## Setup
@@ -31,6 +31,7 @@ to download and install the Nix package manager for your system.
 
 Once you have the package manager installed, enable flake support by adding
 the following line to ~/.config/nix/nix.conf or /etc/nix/nix.conf:
+
 ```
 experimental-features = nix-command flakes
 ```
@@ -71,7 +72,9 @@ nix develop ./nixvim
 ```
 
 Include as a flake input with:
+
 ```nix
+{
   inputs = {
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -79,7 +82,13 @@ Include as a flake input with:
       url = "github:pete3n/nixvim-flake?ref=main";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+
+  outputs = { self, nixvim }: {
+    # Use in your outputs
+  };
+}
 ```
+
 Or from flakehub with Determinate Nix:
 
 [![FlakeHub](https://img.shields.io/endpoint?url=https://flakehub.com/f/pete3n/nixvim-flake/badge)](https://flakehub.com/flake/pete3n/nixvim-flake)
@@ -88,12 +97,13 @@ Or from flakehub with Determinate Nix:
 {
   inputs = {
     nixpkgs-unstable.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
-    nixvim-flake = {
+    nixvim = {
       url = "https://flakehub.com/f/pete3n/nixvim-flake/0.1.0";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+  };
 
-  outputs = { self, nixvim-flake }: {
+  outputs = { self, nixvim }: {
     # Use in your outputs
   };
 }
@@ -109,33 +119,33 @@ Or from flakehub with Determinate Nix:
 
 ## Language Support
 
-Enabling a language enables its language server, formatter, linter, debugger and 
+Enabling a language enables its language server, formatter, linter, debugger and
 Treesitter grammars.
-
 
 This table shows the current support and default configuration for languages:
 
 ---
+
 | Language                     | Option                      | Default | LSP | Lint | Format | Debug |
 | ---------------------------- | --------------------------- | :-----: | :-: | :--: | :----: | :---: |
-| Assembly (x86-64, AArch64)   | `language_support.asm`      |         |  ✅ |  —   |   ✅   |   ✅  |
-| Bash / sh                    | `language_support.bash`     | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
-| C / C++                      | `language_support.c`        |         |  ✅ |  ✅  |   ✅   |   ✅  |
-| CMake                        | `language_support.cmake`    |         |  ✅ |  —   |   ✅   |   —   |
+| Assembly (x86-64, AArch64)   | `language_support.asm`      |         | ✅  |  —   |   ✅   |  ✅   |
+| Bash / sh                    | `language_support.bash`     | **on**  | ✅  |  ✅  |   ✅   |  ✅   |
+| C / C++                      | `language_support.c`        |         | ✅  |  ✅  |   ✅   |  ✅   |
+| CMake                        | `language_support.cmake`    |         | ✅  |  —   |   ✅   |   —   |
 | CSV, TSV, PSV                | `language_support.csv`      | **on**  | N/A | N/A  |  N/A   |  N/A  |
-| Go                           | `language_support.go`       |         |  ✅ |  ✅  |   ✅   |   ✅  |
-| JSON                         | `language_support.json`     | **on**  |  ✅ |  ✅  |   ✅   |  N/A  |
-| Lua                          | `language_support.lua`      | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
-| Make                         | `language_support.make`     |         |  ✅ |  ✅  |   ✅   |   —   |
-| Markdown                     | `language_support.markdown` | **on**  |  ✅ |  ✅  |   ✅   |  N/A  |
-| Nix                          | `language_support.nix`      | **on**  |  ✅ |  ✅  |   ✅   |   —   |
-| Python                       | `language_support.python`   | **on**  |  ✅ |  ✅  |   ✅   |   ✅  |
-| Rust                         | `language_support.rust`     |         |  ✅ |  ✅  |   ✅   |   ✅  |
-| TOML                         | `language_support.toml`     | **on**  |  ✅ |  ✅  |   ✅   |  N/A  |
-| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |         |  ✅ |  ✅  |   ✅   |   —   |
+| Go                           | `language_support.go`       |         | ✅  |  ✅  |   ✅   |  ✅   |
+| JSON                         | `language_support.json`     | **on**  | ✅  |  ✅  |   ✅   |  N/A  |
+| Lua                          | `language_support.lua`      | **on**  | ✅  |  ✅  |   ✅   |  ✅   |
+| Make                         | `language_support.make`     |         | ✅  |  ✅  |   ✅   |   —   |
+| Markdown                     | `language_support.markdown` | **on**  | ✅  |  ✅  |   ✅   |  N/A  |
+| Nix                          | `language_support.nix`      | **on**  | ✅  |  ✅  |   ✅   |   —   |
+| Python                       | `language_support.python`   | **on**  | ✅  |  ✅  |   ✅   |  ✅   |
+| Rust                         | `language_support.rust`     |         | ✅  |  ✅  |   ✅   |  ✅   |
+| TOML                         | `language_support.toml`     | **on**  | ✅  |  ✅  |   ✅   |  N/A  |
+| Web (JS, TS, JSX, HTML, CSS) | `language_support.web`      |         | ✅  |  ✅  |   ✅   |   —   |
 | XML                          | `language_support.xml`      | **on**  |  —  |  ✅  |   ✅   |  N/A  |
-| YAML                         | `language_support.yaml`     | **on**  |  ✅ |  ✅  |   ✅   |  N/A  |
-| Zig                          | `language_support.zig`      |         |  ✅ |  ✅  |   ✅   |   ✅  |
+| YAML                         | `language_support.yaml`     | **on**  | ✅  |  ✅  |   ✅   |  N/A  |
+| Zig                          | `language_support.zig`      |         | ✅  |  ✅  |   ✅   |  ✅   |
 
 ---
 
@@ -154,13 +164,13 @@ configuration (`<F5>`). Then make the first Neovim instance run the code.
 
 ### Platform differences
 
-| | x86_64-linux | aarch64-linux | aarch64-darwin |
-| --- | :-: | :-: | :-: |
-| `default` and `full` packages | ✅ | ✅ | ✅ |
-| Docker image (`dockerImage`) | ✅ | ✅ | — |
-| C / C++ and Assembly debugger | gdb (rr installed too) | gdb (rr installed too) | lldb |
-| Bash, Go, Python, Rust and Zig debuggers | ✅ | ✅ | ✅ |
-| Debuggers tested in CI | all | all | Bash and Python\* |
+|                                          |      x86_64-linux      |     aarch64-linux      |  aarch64-darwin   |
+| ---------------------------------------- | :--------------------: | :--------------------: | :---------------: |
+| `default` and `full` packages            |           ✅           |           ✅           |        ✅         |
+| Docker image (`dockerImage`)             |           ✅           |           ✅           |         —         |
+| C / C++ and Assembly debugger            | gdb (rr installed too) | gdb (rr installed too) |       lldb        |
+| Bash, Go, Python, Rust and Zig debuggers |           ✅           |           ✅           |        ✅         |
+| Debuggers tested in CI                   |          all           |          all           | Bash and Python\* |
 
 \*macOS lets a debugger take control of a program only after a user
 approves it, which can't happen inside a Nix build. CI skips the debuggers
@@ -200,7 +210,7 @@ Other switches:
 - `language_support.allGrammars` (default `false`) installs every Treesitter
   grammar instead of just the base set plus the enabled languages' grammars.
 - `language_support.nix.nixd.nixosConfiguration` and
-  `language_support.nix.nixd.homeConfiguration` configure NixOS / home-manager 
+  `language_support.nix.nixd.homeConfiguration` configure NixOS / home-manager
   options nixd should read from, e.g. `"my-laptop"` and `"me@my-laptop"`.
 
 To provide the whole configuration for your own nixvim, home-manager or NixOS
