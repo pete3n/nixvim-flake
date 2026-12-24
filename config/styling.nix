@@ -1,18 +1,6 @@
 # All configuration related to styling
-{ pkgs, ... }:
+{ ... }:
 {
-  extraPlugins = [
-    (pkgs.vimUtils.buildVimPlugin {
-      name = "nix-prefetch.nvim";
-      src = pkgs.fetchFromGitHub {
-        owner = "folke";
-        repo = "drop.nvim";
-        rev = "f27c147af59c41712dd3d513cb03f4fae7aec46d";
-        hash = "sha256-rIOivAUJ328nWnckCnwv+pNdxZUmBZJterxh1kjXm70=";
-      };
-    })
-  ];
-
   colorschemes.tokyonight = {
     enable = true;
     settings = {
