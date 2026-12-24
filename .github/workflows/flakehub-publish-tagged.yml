@@ -32,9 +32,11 @@ jobs:
           include-output-paths: true
           # The pin above fixes only the action's wrapper. The wrapper then
           # downloads the flakehub-push program itself, from their main
-          # branch unless told otherwise. Take the program built for the v7
-          # release so both halves stay at the version we chose.
-          source-tag: "v7"
+          # branch unless told otherwise. Take the program built from the
+          # same commit as the action, so both halves stay at the version we
+          # chose. (source-tag "v7" does not work: no program is stored
+          # under that tag.) Update this together with the action's SHA.
+          source-revision: "e001ee821cdb763ef120c01f1048bfb2f938bb9c"
           # Info level printed nothing during the v0.3.0 hang; debug shows
           # which stage it reached.
           log-directives: "flakehub_push=debug"
