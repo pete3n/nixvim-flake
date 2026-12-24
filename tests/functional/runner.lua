@@ -236,16 +236,34 @@ local function run(component, test)
 	end
 end
 
+-- Grammar and format checks take one case, or a list of cases for Languages
+-- that cover several file types or styles (Assembly: Go, GAS and NASM). A
+-- list labels each result with its fixture so a failure says which one.
+local function each_case(cases, component, fixture_field, test)
+	if not vim.islist(cases) then
+		run(component, function()
+			test(cases)
+		end)
+		return
+	end
+	for _, case in ipairs(cases) do
+		run(component .. " " .. case[fixture_field], function()
+			test(case)
+		end)
+	end
+end
+
 -- Grammar: the fixture gets the expected filetype and its Treesitter parser
 -- loads and parses it.
 if spec.grammar then
-	run("grammar", function()
-		local bufnr = open_fixture(spec.grammar.fixture)
+	each_case(spec.grammar, "grammar", "fixture", function(grammar)
+		local bufnr = open_fixture(grammar.fixture)
 		local filetype = vim.bo[bufnr].filetype
-		if filetype ~= spec.filetype then
-			error(string.format("expected filetype %q, got %q", spec.filetype, filetype))
+		local expected_filetype = grammar.filetype or spec.filetype
+		if filetype ~= expected_filetype then
+			error(string.format("expected filetype %q, got %q", expected_filetype, filetype))
 		end
-		local language = spec.grammar.parser or vim.treesitter.language.get_lang(filetype) or filetype
+		local language = grammar.parser or vim.treesitter.language.get_lang(filetype) or filetype
 		local parser = vim.treesitter.get_parser(bufnr, language, { error = false })
 		if not parser then
 			error(string.format("no Treesitter parser for %q", language))
@@ -278,10 +296,10 @@ end
 -- Formatter: conform turns the input into exactly the expected file.
 -- `waitForLsp` is for Languages that format through their language server.
 if spec.format then
-	run("format", function()
-		local bufnr = open_fixture(spec.format.input)
-		if spec.format.waitForLsp then
-			wait_for_client(bufnr, spec.format.waitForLsp)
+	each_case(spec.format, "format", "input", function(format)
+		local bufnr = open_fixture(format.input)
+		if format.waitForLsp then
+			wait_for_client(bufnr, format.waitForLsp)
 		end
 		-- The callback still runs for a synchronous format; it is the only
 		-- place conform reports why a formatter failed.
@@ -294,15 +312,21 @@ if spec.format then
 		}, function(problem)
 			format_error = problem
 		end)
-		if format_error then
+		-- `noFormatter` cases check that a file is left alone because no
+		-- formatter applies to it, which conform reports as an error.
+		local no_formatter = format_error and tostring(format_error):find("No formatters available", 1, true)
+		if format.noFormatter and not no_formatter then
+			error("expected no formatter to apply, but conform reported: " .. tostring(format_error))
+		end
+		if format_error and not format.noFormatter then
 			error("conform reported: " .. tostring(format_error))
 		end
 		local actual = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-		local expected = read_lines(spec.format.expected)
+		local expected = read_lines(format.expected)
 		if not vim.deep_equal(actual, expected) then
 			error(string.format(
 				"formatted output differs from %s.\n--- expected\n%s\n--- actual\n%s\n---",
-				spec.format.expected,
+				format.expected,
 				table.concat(expected, "\n"),
 				table.concat(actual, "\n")
 			))
