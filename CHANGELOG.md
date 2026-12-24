@@ -4,6 +4,37 @@ All notable changes to this flake are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 24-Dec-2026
+
+### Added
+
+- Odin Language (`language_support.odin`, off by default): ols for the
+  language server (it runs `odin check` on save), odinfmt for formatting and
+  lldb for debugging. The Odin compiler is installed with it.
+- Assembly: NASM files (`.nasm`) now get asm-lsp and the nasm Treesitter
+  grammar, and are formatted with nasmfmt.
+- Assembly: asm-lsp's diagnostics are tested on every system. They need the
+  project's own gcc or clang, since this configuration ships no assembler.
+
+### Changed
+
+- Assembly: asmfmt formats only Go assembly. It used to restyle every `.s`
+  and `.asm` file in Go's style; GNU assembler files are now left as written.
+- README: the Assembly row is now "Assembly (GAS, NASM, Go)", and a note
+  explains asm-lsp's defaults and `.asm-lsp.toml`.
+
+### Fixed
+
+- Markdown: markdownlint no longer counts table rows or code blocks toward
+  its 80-column line length (MD013), since neither can be wrapped. A
+  project's own markdownlint config, found from the file's folder upward,
+  replaces these defaults.
+- README: added FlakeHub install instructions, and fixed the Nix flake
+  examples (an unclosed `inputs` block, and `outputs` arguments that didn't
+  match the inputs).
+- README: CMake's Lint column now shows cmake-lint, and the platform table
+  lists Lua among the debuggers CI tests on macOS.
+
 ## [0.1.0] - 23-Dec-2026
 
 The first tagged release.
@@ -68,4 +99,5 @@ CSV, TSV and PSV get Treesitter grammars and csvview.nvim for column display.
 - CMake, Make and Web have no debugger yet.
 - Lua debugging covers Lua running inside Neovim only, not standalone scripts.
 
+[0.2.0]: https://github.com/pete3n/nixvim-flake/releases/tag/v0.2.0
 [0.1.0]: https://github.com/pete3n/nixvim-flake/releases/tag/v0.1.0
