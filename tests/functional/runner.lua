@@ -431,6 +431,22 @@ if spec.lint then
 				0
 			)
 		end
+
+		-- `absentMessage` is a diagnostic the linter must not report, such
+		-- as a rule the configuration turns off. One linter run reports
+		-- everything at once, so once the expected message is there, the
+		-- rest of that run's diagnostics are too.
+		if spec.lint.absentMessage then
+			for _, diagnostic in ipairs(vim.diagnostic.get(bufnr, { namespace = lint.get_namespace(spec.lint.linter) })) do
+				if message_matches(diagnostic.message, spec.lint.absentMessage) then
+					error(string.format(
+						"the linter reported %s, which should be off. Diagnostics seen:\n%s",
+						vim.inspect(diagnostic.message),
+						describe_diagnostics(vim.diagnostic.get(bufnr))
+					))
+				end
+			end
+		end
 	end)
 end
 

@@ -30,6 +30,10 @@ jobs:
   functional:
     name: functional tests (${{ matrix.system }})
     runs-on: ${{ matrix.runs-on }}
+    # id-token lets FlakeHub Cache sign in as this repository.
+    permissions:
+      id-token: write
+      contents: read
     # A hung language server should fail fast instead of using up the
     # default six-hour job limit.
     timeout-minutes: 60
@@ -44,7 +48,7 @@ jobs:
           - system: aarch64-darwin
             runs-on: macos-15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Free disk space
         if: runner.os == 'Linux'
@@ -55,39 +59,28 @@ jobs:
           sudo docker image prune --all --force || true
           df -h /
 
-      - uses: cachix/install-nix-action@v30
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
+      # Determinate Nix has flakes on by default, and FlakeHub Cache needs it:
+      # it signs in to FlakeHub with this job's GitHub identity token.
+      - uses: DeterminateSystems/determinate-nix-action@d7938fe2aac02e4b32c5bbe01c7d508b2479ecdb # v3.26.0
 
-      # Restore the checks workflow's cache and never save one of our own.
-      # Checks builds the full configuration, which already holds every
-      # Language's tools, so a second cache per system would mostly be a copy.
-      # GitHub allows 10 GiB of cache per repository, and two caches for each
-      # of three systems (about 14 GiB) kept evicting each other, leaving
-      # Darwin to download and build everything again (55 minutes).
-      # The primary key is the checks workflow's key for this commit; when
-      # checks hasn't saved that yet, the newest checks cache is used instead.
-      - uses: nix-community/cache-nix-action/restore@v7
-        with:
-          primary-key: nix-checks-${{ matrix.system }}-v1-${{ hashFiles('flake.lock', 'flake.nix', 'config/**') }}
-          restore-prefixes-first-match: nix-checks-${{ matrix.system }}-
+      # Every build result is pushed to FlakeHub Cache and fetched from it
+      # by later runs, on every branch and system. It doesn't count toward
+      # GitHub's 10 GiB Actions cache limit, which used to make the three
+      # systems' caches evict each other.
+      - uses: DeterminateSystems/flakehub-cache-action@b3880bad5943bf8b201424119330c1af68998888 # v3.26.0
 
       # --keep-going runs every Language even when one fails, so a single run
       # reports all broken Languages. Each test's log lists PASS/FAIL per
       # Component, with what was expected and what was actually seen.
       - name: Functional tests
-        run: |
-          mkdir -p .gcroots
-          nix build -L --keep-going --out-link .gcroots/functional \
-            ".#functionalTests.${{ matrix.system }}.all"
+        run: nix build -L --keep-going --no-link ".#functionalTests.${{ matrix.system }}.all"
 
       - name: Record status
         if: always()
         run: printf '%s' '${{ job.status }}' > "${{ matrix.system }}.status"
       - name: Upload status
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: functional-status-${{ matrix.system }}
           path: ${{ matrix.system }}.status
@@ -101,8 +94,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
           pattern: functional-status-*
