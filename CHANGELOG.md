@@ -10,8 +10,9 @@ All notable changes to this flake are listed here. The format follows
 
 - CI: the FlakeHub publish job stops after 30 minutes and logs at debug
   level. The v0.3.0 publish hung with no output until it was cancelled.
-- CI: the publish job uses the flakehub-push program from the v7 release, to
-  match the pinned action, instead of whatever is newest on its main branch.
+- CI: the publish job uses the flakehub-push program built from the same
+  commit as the pinned v7 action, instead of whatever is newest on its main
+  branch.
 
 ## [0.3.0] - 24-Dec-2026
 
