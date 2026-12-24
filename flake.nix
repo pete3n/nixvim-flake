@@ -213,11 +213,45 @@
                 fi
                 touch "$out"
               '';
+
+          # The nixd configuration names turn into expressions that nixd runs
+          # against the flake you open. A typo in one only shows up as missing
+          # completion, with no error, so compare the generated expressions to
+          # the ones we expect.
+          nixdOptionSets =
+            (variants.bare.extend {
+              language_support.nix = {
+                enable = true;
+                nixd = {
+                  nixosConfiguration = "laptop";
+                  homeConfiguration = "me@laptop";
+                  darwinConfiguration = "mac";
+                };
+              };
+            }).config.lsp.servers.nixd.config.settings.nixd.options;
+          expectedNixdOptionSets =
+            let
+              flakeOptions =
+                attrPath: ''(builtins.getFlake ("git+file://" + toString ./.)).${attrPath}.options'';
+            in
+            {
+              nixos.expr = flakeOptions ''nixosConfigurations."laptop"'';
+              home_manager.expr = flakeOptions ''homeConfigurations."me@laptop"'';
+              nix_darwin.expr = flakeOptions ''darwinConfigurations."mac"'';
+            };
+          nixdOptionSetsCheck =
+            assert lib.assertMsg (nixdOptionSets == expectedNixdOptionSets) ''
+              The nixd option sets are not what the nixd.*Configuration options should produce.
+              Got:      ${builtins.toJSON nixdOptionSets}
+              Expected: ${builtins.toJSON expectedNixdOptionSets}
+            '';
+            pkgs.runCommand "nixvim-nixd-option-sets-check" { } "touch $out";
         in
         {
           default = startupCheck "The default nixvim configuration" variants.default;
           full = startupCheck "The full nixvim configuration" variants.full;
           closure-leak = closureLeakCheck;
+          nixd-option-sets = nixdOptionSetsCheck;
         }
         // perLanguageChecks
       );

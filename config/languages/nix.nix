@@ -40,6 +40,15 @@ in
             in. When set, nixd completes home-manager options from it.
           '';
         };
+        darwinConfiguration = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "my-mac";
+          description = ''
+            Name of a darwinConfigurations entry in the flake you open Neovim
+            in. When set, nixd completes nix-darwin options from it.
+          '';
+        };
       };
     };
 
@@ -83,6 +92,9 @@ in
             }
             // lib.optionalAttrs (cfg.nixd.homeConfiguration != null) {
               home_manager.expr = flakeAttr ''homeConfigurations."${cfg.nixd.homeConfiguration}"'';
+            }
+            // lib.optionalAttrs (cfg.nixd.darwinConfiguration != null) {
+              nix_darwin.expr = flakeAttr ''darwinConfigurations."${cfg.nixd.darwinConfiguration}"'';
             };
         };
       };
