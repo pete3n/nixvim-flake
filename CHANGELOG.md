@@ -22,6 +22,13 @@ All notable changes to this flake are listed here. The format follows
   and `.asm` file in Go's style; GNU assembler files are now left as written.
 - README: the Assembly row is now "Assembly (GAS, NASM, Go)", and a note
   explains asm-lsp's defaults and `.asm-lsp.toml`.
+- CI: builds are cached in FlakeHub Cache instead of the GitHub Actions
+  cache. Every action is pinned to a commit, and Dependabot opens weekly
+  pull requests to update the pins.
+
+### Removed
+
+- drop.nvim, a screensaver plugin that was installed but never set up.
 
 ### Fixed
 
