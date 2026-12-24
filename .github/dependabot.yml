@@ -1,0 +1,16 @@
+# Every action in .github/workflows is pinned to a commit SHA, with its
+# version in a comment, so a compromised or re-pointed tag can't change what
+# CI runs. Dependabot opens a pull request when an action has a new release,
+# updating the SHA and the comment together, so pinned actions still get
+# fixes after a review.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # One pull request for all action updates instead of one per action.
+    groups:
+      actions:
+        patterns:
+          - "*"
