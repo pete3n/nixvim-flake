@@ -12,6 +12,9 @@ on:
 jobs:
   flakehub-publish:
     runs-on: "ubuntu-latest"
+    # A publish normally takes a few minutes. Without a limit, a hung push
+    # holds a runner for GitHub's six-hour default.
+    timeout-minutes: 30
     permissions:
       id-token: "write"
       contents: "read"
@@ -27,3 +30,11 @@ jobs:
           name: "pete3n/nixvim-flake"
           tag: "${{ inputs.tag }}"
           include-output-paths: true
+          # The pin above fixes only the action's wrapper. The wrapper then
+          # downloads the flakehub-push program itself, from their main
+          # branch unless told otherwise. Take the program built for the v7
+          # release so both halves stay at the version we chose.
+          source-tag: "v7"
+          # Info level printed nothing during the v0.3.0 hang; debug shows
+          # which stage it reached.
+          log-directives: "flakehub_push=debug"
