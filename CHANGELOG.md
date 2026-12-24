@@ -4,6 +4,18 @@ All notable changes to this flake are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Nix: `language_support.nix.nixd.darwinConfiguration` names a
+  `darwinConfigurations` entry in the flake you open Neovim in, so nixd
+  completes and documents nix-darwin options, the same way
+  `nixosConfiguration` and `homeConfiguration` already work.
+- Checks: `nixd-option-sets` confirms the three nixd configuration names
+  produce the expressions nixd expects. A wrong one only shows up as
+  missing completion, with no error.
+
 ## [0.2.0] - 24-Dec-2026
 
 ### Added

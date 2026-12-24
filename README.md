@@ -206,6 +206,8 @@ The flake provides two pre-configured packages:
           nix.nixd = {
             nixosConfiguration = "laptop";
             homeConfiguration = "user@laptop";
+            # For a nix-darwin flake:
+            # darwinConfiguration = "my-mac";
           };
         };
       };
