@@ -1,14 +1,16 @@
 # Assembly
 #
-# TODO::
-#   - asmfmt is Go's assembler formatter; on save it restyles GAS and NASM
-#     files to Go's style. Find a better formatter, or use it only for Go
-#     assembly.
-#   - asm-lsp assumes x86-64 and reports no diagnostics without a project
-#     .asm-lsp.toml; other instruction sets (ARM, RISC-V, MIPS, ...) need one.
-#   - The debugger only debugs the machine's own CPU (tested on x86_64 and
-#     aarch64).
-#   - Files Neovim detects as "nasm" aren't covered, and there is no linter.
+# Neovim calls .s, .S and .asm files "asm" and .nasm files "nasm"; both get
+# asm-lsp and a Treesitter grammar.
+#
+# asm-lsp picks its instruction set from the machine it runs on (x86-64 on
+# x86_64, ARM64 on aarch64) and assumes the GNU assembler. A project can
+# choose others in a .asm-lsp.toml (see README). Its diagnostics come from
+# running gcc or clang on the file, so they only appear when the project
+# provides one; this configuration ships no assembler, the same way Python
+# uses the project's own interpreter.
+#
+# The debugger only debugs programs for the machine's own CPU.
 {
   config,
   lib,
@@ -32,24 +34,59 @@ in
       {
         extraPackages = [ pkgs.asm-lsp ];
 
-        # TODO: Fix this https://github.com/bergercookie/asm-lsp/issues/193
-        lsp.servers.asm_lsp.enable = true;
+        lsp.servers.asm_lsp = {
+          enable = true;
+          # lspconfig leaves out nasm, but asm-lsp understands NASM too.
+          config.filetypes = [
+            "asm"
+            "nasm"
+            "vmasm"
+          ];
+        };
 
         plugins.conform-nvim.settings = {
-          formatters_by_ft.asm = [ "asmfmt" ];
+          formatters_by_ft = {
+            asm = [ "asmfmt" ];
+            nasm = [ "nasmfmt" ];
+          };
+          # nasmfmt rewrites files in place unless it is given "-", which
+          # makes it read the buffer from stdin and print the result.
+          formatters.nasmfmt = {
+            command = lib.getExe pkgs.nasmfmt;
+            args = [ "-" ];
+            stdin = true;
+          };
+          # asmfmt only knows Go's assembler syntax and would restyle GNU or
+          # NASM files into it, so it runs only on files that look like Go
+          # assembly. Go writes every symbol as name(SB).
           formatters.asmfmt = {
             command = lib.getExe pkgs.asmfmt;
             stdin = true;
+            condition.__raw = # lua
+              ''
+                function(_, context)
+                  local lines = vim.api.nvim_buf_get_lines(context.buf, 0, 500, false)
+                  for _, line in ipairs(lines) do
+                    if line:find("(SB)", 1, true) then
+                      return true
+                    end
+                  end
+                  return false
+                end
+              '';
           };
         };
 
-        language_support.grammars = [ langLib.grammars.asm ];
+        language_support.grammars = with langLib.grammars; [
+          asm
+          nasm
+        ];
       }
 
       (lib.mkIf cfg.debug.enable {
         language_support.activeDebuggers = [ "asm" ];
 
-        # gdb is not supported on Darwin, so use lldb there.
+        # gdb is not supported on Darwin.
         extraPackages =
           if isDarwin then
             [ pkgs.lldb ]

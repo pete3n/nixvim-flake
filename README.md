@@ -128,7 +128,7 @@ This table shows the current support and default configuration for languages:
 
 | Language                     | Option                      | Default | LSP | Lint | Format | Debug |
 | ---------------------------- | --------------------------- | :-----: | :-: | :--: | :----: | :---: |
-| Assembly (x86-64, AArch64)   | `language_support.asm`      |         | ✅  |  —   |   ✅   |  ✅   |
+| Assembly (GAS, NASM, Go)     | `language_support.asm`      |         | ✅  |  ✅  |   ✅   |  ✅   |
 | Bash / sh                    | `language_support.bash`     | **on**  | ✅  |  ✅  |   ✅   |  ✅   |
 | C / C++                      | `language_support.c`        |         | ✅  |  ✅  |   ✅   |  ✅   |
 | CMake                        | `language_support.cmake`    |         | ✅  |  —   |   ✅   |   —   |
@@ -155,6 +155,24 @@ N/A does not apply<br>
 <br>
 Notes: Debugging for Python uses the project's own Python (from its venv or
 devShell) to run the program being debugged.
+
+Assembly: asm-lsp uses the instruction set of the machine Neovim runs on
+(x86-64 or ARM64) and assumes the GNU assembler. Its diagnostics come from
+running your project's `gcc` or `clang` on the file; this configuration ships
+no assembler. Go assembly is formatted with asmfmt and NASM with nasmfmt;
+GNU assembler files are left as written. To work with another instruction set
+or assembler, add a `.asm-lsp.toml` to the project root, for example:
+
+```toml
+[default_config]
+assembler = "nasm"           # gas, nasm, masm, fasm, go, ca65, avr, mars
+instruction_set = "x86-64"   # x86, x86-64, arm, arm64, riscv, mips, z80, 6502, ...
+```
+
+See the [asm-lsp README](https://github.com/bergercookie/asm-lsp) for the
+diagnostics options, such as running `nasm` instead of `gcc`.
+
+The Assembly debugger only runs programs built for the machine's own CPU.
 
 Debugging for Lua is for Lua running inside Neovim, such as your config or a
 plugin, through [osv](https://github.com/jbyuki/one-small-step-for-vimkind).

@@ -1,17 +1,46 @@
-# Assembly: asm-lsp gives no diagnostics without a project config, so the
-# LSP test only checks that it attaches.
+# Assembly: Go, GNU (GAS) and NASM sources. asm-lsp's diagnostics come from
+# running gcc or clang on the file, which the test brings (see testInputs).
 {
   filetype = "asm";
   testInputs = [ "stdenv.cc" ];
-  grammar.fixture = "format/expected.s";
+  grammar = [
+    { fixture = "format/gas.s"; }
+    {
+      fixture = "format/nasm-input.nasm";
+      filetype = "nasm";
+    }
+  ];
   lsp = {
     client = "asm_lsp";
-    fixture = "format/expected.s";
+    fixture = "lsp/bad.s";
+    save = true;
+    # The GNU assembler and clang word an unknown instruction differently.
+    # The bad instruction has no operands, because x86 operands are
+    # themselves errors to an ARM assembler and clang then reports those
+    # instead.
+    message = [
+      "notaninstruction"
+      "mnemonic"
+    ];
   };
-  format = {
-    input = "format/input.s";
-    expected = "format/expected.s";
-  };
+  format = [
+    # asmfmt formats Go assembly.
+    {
+      input = "format/go-input.s";
+      expected = "format/go-expected.s";
+    }
+    # asmfmt only knows Go's syntax, so it must not touch a GAS file.
+    {
+      input = "format/gas.s";
+      expected = "format/gas.s";
+      noFormatter = true;
+    }
+    # nasmfmt formats NASM.
+    {
+      input = "format/nasm-input.nasm";
+      expected = "format/nasm-expected.nasm";
+    }
+  ];
   # The configuration ships no assembler or linker (users bring their own),
   # so the test brings the platform's usual C toolchain, which has both.
   # Assembly only builds for one CPU, so each has its own fixture, and it
