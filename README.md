@@ -139,6 +139,7 @@ This table shows the current support and default configuration for languages:
 | Make                         | `language_support.make`     |         | ✅  |  ✅  |   ✅   |   —   |
 | Markdown                     | `language_support.markdown` | **on**  | ✅  |  ✅  |   ✅   |  N/A  |
 | Nix                          | `language_support.nix`      | **on**  | ✅  |  ✅  |   ✅   |   —   |
+| Odin                         | `language_support.odin`     |         | ✅  |  ✅  |   ✅   |  ✅   |
 | Python                       | `language_support.python`   | **on**  | ✅  |  ✅  |   ✅   |  ✅   |
 | Rust                         | `language_support.rust`     |         | ✅  |  ✅  |   ✅   |  ✅   |
 | TOML                         | `language_support.toml`     | **on**  | ✅  |  ✅  |   ✅   |  N/A  |
@@ -182,17 +183,17 @@ configuration (`<F5>`). Then make the first Neovim instance run the code.
 
 ### Platform differences
 
-|                                          |      x86_64-linux      |     aarch64-linux      |  aarch64-darwin   |
-| ---------------------------------------- | :--------------------: | :--------------------: | :---------------: |
-| `default` and `full` packages            |           ✅           |           ✅           |        ✅         |
-| Docker image (`dockerImage`)             |           ✅           |           ✅           |         —         |
-| C / C++ and Assembly debugger            | gdb (rr installed too) | gdb (rr installed too) |       lldb        |
-| Bash, Go, Python, Rust and Zig debuggers |           ✅           |           ✅           |        ✅         |
-| Debuggers tested in CI                   |          all           |          all           | Bash and Python\* |
+|                                                |      x86_64-linux      |     aarch64-linux      |  aarch64-darwin   |
+| ---------------------------------------------- | :--------------------: | :--------------------: | :---------------: |
+| `default` and `full` packages                  |           ✅           |           ✅           |        ✅         |
+| Docker image (`dockerImage`)                   |           ✅           |           ✅           |         —         |
+| C / C++ and Assembly debugger                  | gdb (rr installed too) | gdb (rr installed too) |       lldb        |
+| Bash, Go, Odin, Python, Rust and Zig debuggers |           ✅           |           ✅           |        ✅         |
+| Debuggers tested in CI                         |          all           |          all           | Bash and Python\* |
 
 \*macOS lets a debugger take control of a program only after a user
 approves it, which can't happen inside a Nix build. CI skips the debuggers
-for compiled languages (Assembly, C / C++, Go, Rust and Zig) on macOS. They are
+for compiled languages (Assembly, C / C++, Go, Odin, Rust and Zig) on macOS. They are
 installed and configured, but not tested by CI.
 
 ### Choosing languages
