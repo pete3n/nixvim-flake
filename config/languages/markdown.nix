@@ -8,6 +8,16 @@
 let
   cfg = config.language_support.markdown;
   langLib = import ./lib.nix { inherit lib pkgs; };
+
+  # Avoid triggering MD013 line-length errors for tables and code_blocks.
+  markdownlintDefaults = pkgs.writeText "markdownlint-defaults.json" (
+    builtins.toJSON {
+      MD013 = {
+        tables = false;
+        code_blocks = false;
+      };
+    }
+  );
 in
 {
   options.language_support.markdown = langLib.mkLanguageOptions {
@@ -20,9 +30,6 @@ in
     extraPackages = with pkgs; [
       marksman
       markdownlint-cli
-      # latex2text, which render-markdown uses to show LaTeX. Taken from the
-      # default python3 so it shares the interpreter other Languages
-      # already install instead of bringing a second one.
       python3Packages.pylatexenc
     ];
 
@@ -33,7 +40,28 @@ in
       formatters = langLib.prettierFormatters;
     };
 
-    plugins.lint.lintersByFt.markdown = [ "markdownlint" ];
+    plugins.lint = {
+      lintersByFt.markdown = [ "markdownlint" ];
+      # Use a project's own markdownlint config if found.
+      linters.markdownlint.args = [
+        "--stdin"
+        {
+          __raw = # lua
+            ''
+              function()
+                local project_config = vim.fs.find({
+                	".markdownlint.jsonc",
+                	".markdownlint.json",
+                	".markdownlint.yaml",
+                	".markdownlint.yml",
+                	".markdownlintrc",
+                }, { upward = true, path = vim.fs.dirname(vim.api.nvim_buf_get_name(0)) })[1]
+                return "--config=" .. (project_config or "${markdownlintDefaults}")
+              end
+            '';
+        }
+      ];
+    };
 
     plugins.render-markdown.enable = true;
 
@@ -57,8 +85,5 @@ in
         	})
         end
       '';
-
-    # markdown and markdown_inline are in the Base Grammar Set already
-    # because hover docs and noice need them.
   };
 }

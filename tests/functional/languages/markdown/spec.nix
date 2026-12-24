@@ -15,5 +15,8 @@
     linter = "markdownlint";
     fixture = "check/headings.md";
     message = "Heading levels should only increment";
+    # The fixture's long table row and code line must not count toward
+    # MD013's line length (see markdownlintDefaults in markdown.nix).
+    absentMessage = "Line length";
   };
 }
