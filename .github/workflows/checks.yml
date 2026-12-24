@@ -14,8 +14,8 @@ on:
 
 concurrency:
   group: checks-${{ github.ref }}
-  # Cancel superseded PR runs only. A run on main saves the Nix store cache
-  # that every PR restores from, so it must never be cut short.
+  # Cancel superseded PR runs only. A run on main is the project's status
+  # (badges), so it must never be cut short.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -25,6 +25,10 @@ jobs:
   flake-check:
     name: nix flake check (${{ matrix.system }})
     runs-on: ${{ matrix.runs-on }}
+    # id-token lets FlakeHub Cache sign in as this repository.
+    permissions:
+      id-token: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -36,7 +40,7 @@ jobs:
           - system: aarch64-darwin
             runs-on: macos-15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # GitHub's Linux runners start with ~20-30 GB free; the `full`
       # configuration's toolchains need more. Remove preinstalled toolchains
@@ -50,45 +54,18 @@ jobs:
           sudo docker image prune --all --force || true
           df -h /
 
-      - uses: cachix/install-nix-action@v30
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
+      # Determinate Nix has flakes on by default, and FlakeHub Cache needs it:
+      # it signs in to FlakeHub with this job's GitHub identity token.
+      - uses: DeterminateSystems/determinate-nix-action@d7938fe2aac02e4b32c5bbe01c7d508b2479ecdb # v3.26.0
 
-      # Most of the closure comes from cache.nixos.org, but plugins built from
-      # source, grammars and the check derivations themselves do not. The key
-      # hashes every file that defines the build, so it changes whenever the
-      # build can; restore-prefixes still restores the newest older cache, so
-      # only the difference rebuilds. Bump vN to force a fresh cache.
-      - uses: nix-community/cache-nix-action@v7
-        with:
-          primary-key: nix-checks-${{ matrix.system }}-v1-${{ hashFiles('flake.lock', 'flake.nix', 'config/**') }}
-          restore-prefixes-first-match: nix-checks-${{ matrix.system }}-
-          # Only main saves. GitHub allows 10 GiB of cache per repository, and
-          # pull request caches count toward it too, evicting the main caches
-          # every run starts from. Pull requests can still restore main's.
-          save: ${{ github.ref == 'refs/heads/main' }}
-          gc-max-store-size-linux: 8G
-          gc-max-store-size-macos: 8G
-          purge: true
-          purge-prefixes: nix-checks-${{ matrix.system }}-
-          purge-created: 0
-          purge-primary-key: never
+      # Every build result is pushed to FlakeHub Cache and fetched from it
+      # by later runs, on every branch and system. It doesn't count toward
+      # GitHub's 10 GiB Actions cache limit, which used to make the three
+      # systems' caches evict each other.
+      - uses: DeterminateSystems/flakehub-cache-action@b3880bad5943bf8b201424119330c1af68998888 # v3.26.0
 
       - name: nix flake check
         run: nix flake check -L --keep-going
-
-      # The cache action's size-capped GC trims by age, not reachability, so
-      # without roots it can evict the outputs we just built and keep build-only
-      # junk instead. Rooting the check outputs keeps the useful part cached.
-      - name: Pin check closures as GC roots
-        if: always()
-        run: |
-          mkdir -p .gcroots
-          nix build --keep-going --out-link .gcroots/check \
-            $(nix eval --raw ".#checks.${{ matrix.system }}" --apply \
-              'checks: builtins.concatStringsSep " " (map (name: ".#checks.${{ matrix.system }}." + name) (builtins.attrNames checks))') \
-            || true
 
       # Matrix legs aren't individually visible through `needs`, so each leg
       # uploads its own result for the badges job.
@@ -97,7 +74,7 @@ jobs:
         run: printf '%s' '${{ job.status }}' > "${{ matrix.system }}.status"
       - name: Upload status
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: checks-status-${{ matrix.system }}
           path: ${{ matrix.system }}.status
@@ -113,8 +90,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
           pattern: checks-status-*
