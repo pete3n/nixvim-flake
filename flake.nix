@@ -36,6 +36,18 @@
           inherit (nixpkgs.legacyPackages.${system}) mbake;
         })
 
+        # LLDB 23 always signs its macOS binary with `xcrun codesign`, but the
+        # Nix build has no codesign tool. Give it the one from sigtool.
+        # TODO: Remove once nixpkgs has https://github.com/NixOS/nixpkgs/pull/567008
+        (
+          final: prev:
+          nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-darwin" system) {
+            lldb = prev.lldb.overrideAttrs (oldAttrs: {
+              nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ final.darwin.sigtool ];
+              cmakeFlags = (oldAttrs.cmakeFlags or [ ]) ++ [ "-DCMAKE_CODESIGN=codesign" ];
+            });
+          }
+        )
       ]);
 
       pkgsFor =
@@ -182,7 +194,7 @@
             ) languageNames
           );
 
-					# Check for stray packages in the bare configuration.
+          # Check for stray packages in the bare configuration.
           forbiddenInBare = [
             "cargo"
             "clang"
@@ -231,8 +243,7 @@
             }).config.lsp.servers.nixd.config.settings.nixd.options;
           expectedNixdOptionSets =
             let
-              flakeOptions =
-                attrPath: ''(builtins.getFlake ("git+file://" + toString ./.)).${attrPath}.options'';
+              flakeOptions = attrPath: ''(builtins.getFlake ("git+file://" + toString ./.)).${attrPath}.options'';
             in
             {
               nixos.expr = flakeOptions ''nixosConfigurations."laptop"'';
@@ -256,7 +267,7 @@
         // perLanguageChecks
       );
 
-			# Functional language tests. Run with:
+      # Functional language tests. Run with:
       # nix build .#functionalTests.<system>.all --keep-going
       functionalTests = forAllSystems (
         system:
