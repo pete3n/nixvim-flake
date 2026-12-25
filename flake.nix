@@ -139,7 +139,7 @@
         in
         {
           default = pkgs.mkShell {
-            name = "Nixvim v27.05 dev-shell";
+            name = "Pete3n Nixvim v0.3.1";
 
             buildInputs = with pkgs; [
               lua-language-server
