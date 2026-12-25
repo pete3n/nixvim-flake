@@ -4,19 +4,16 @@ All notable changes to this flake are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.1] - 25-Dec-2026
 
-### Changed
+### 0.3.1 Fixed
 
-- CI: the FlakeHub publish job stops after 30 minutes and logs at debug
-  level. The v0.3.0 publish hung with no output until it was cancelled.
-- CI: the publish job uses the flakehub-push program built from the same
-  commit as the pinned v7 action, instead of whatever is newest on its main
-  branch.
+- Overlay to workaround upstream lldb [build issue for Darwin:
+(https://github.com/NixOS/nixpkgs/pull/567008)]
 
 ## [0.3.0] - 24-Dec-2026
 
-### Added
+### 0.3.0 Added
 
 - Nix: `language_support.nix.nixd.darwinConfiguration` names a
   `darwinConfigurations` entry in the flake you open Neovim in, so nixd
@@ -26,9 +23,17 @@ All notable changes to this flake are listed here. The format follows
   produce the expressions nixd expects. A wrong one only shows up as
   missing completion, with no error.
 
+### 0.3.0 Changed
+
+- CI: the FlakeHub publish job stops after 30 minutes and logs at debug
+  level. The v0.3.0 publish hung with no output until it was cancelled.
+- CI: the publish job uses the flakehub-push program built from the same
+  commit as the pinned v7 action, instead of whatever is newest on its main
+  branch.
+
 ## [0.2.0] - 24-Dec-2026
 
-### Added
+### 0.2.0 Added
 
 - Odin Language (`language_support.odin`, off by default): ols for the
   language server (it runs `odin check` on save), odinfmt for formatting and
@@ -38,7 +43,7 @@ All notable changes to this flake are listed here. The format follows
 - Assembly: asm-lsp's diagnostics are tested on every system. They need the
   project's own gcc or clang, since this configuration ships no assembler.
 
-### Changed
+### 0.2.0 Changed
 
 - Assembly: asmfmt formats only Go assembly. It used to restyle every `.s`
   and `.asm` file in Go's style; GNU assembler files are now left as written.
@@ -48,11 +53,11 @@ All notable changes to this flake are listed here. The format follows
   cache. Every action is pinned to a commit, and Dependabot opens weekly
   pull requests to update the pins.
 
-### Removed
+### 0.2.0 Removed
 
 - drop.nvim, a screensaver plugin that was installed but never set up.
 
-### Fixed
+### 0.2.0 Fixed
 
 - Markdown: markdownlint no longer counts table rows or code blocks toward
   its 80-column line length (MD013), since neither can be wrapped. A
