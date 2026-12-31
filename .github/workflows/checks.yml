@@ -67,6 +67,11 @@ jobs:
       - name: nix flake check
         run: nix flake check -L --keep-going
 
+      # `nix flake check` only builds the checks, which use the inner Neovim.
+      # Build the packages too, so `fh fetch` can find them in the cache.
+      - name: Build packages for the cache
+        run: nix build -L --no-link .#default .#full
+
       # Matrix legs aren't individually visible through `needs`, so each leg
       # uploads its own result for the badges job.
       - name: Record status
