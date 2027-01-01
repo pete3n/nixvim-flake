@@ -1,20 +1,7 @@
-# All configuration related formatting languages
+# All configuration related to formatting that applies to every Language.
+# Each Language's formatters live in ./languages/<name>.nix.
+{ lib, pkgs, ... }:
 {
-  lib,
-  config,
-  pkgs,
-  ...
-}:
-let
-  ls = config.language_support;
-  inherit (lib) mkIf;
-in
-{
-  extraPackages = with pkgs; [
-    mbake # Makefile formatter - TODO: implement
-    python311Packages.pylatexenc
-  ];
-
   # Show whitespace for stupid languages that are sensitive to whitespace.
   autoCmd = [
     {
@@ -73,131 +60,15 @@ in
             end
           '';
         notify_on_error = true;
-        formatters_by_ft = {
-          asm = [ "asmfmt" ];
-          c = [ "astyle" ];
-          cpp = [ "astyle" ];
-          css = [
-            "prettierd"
-            "prettier"
-          ];
-          cmake = [ "cmake-format" ];
-          go = [
-            "goimports"
-            "gofumpt"
-            "golines"
-          ];
-          html = [
-            "prettierd"
-            "prettier"
-          ];
-          javascript = [
-            "prettierd"
-            "prettier"
-          ];
-          javascriptreact = [ "prettier" ];
-          json = [ "prettier" ];
-          markdown = [ "prettier" ];
-          python = [
-            "isort"
-            "ruff_format"
-          ];
-          # rust = [ "rustfmt" ];
-          sh = [ "shfmt" ];
-          text = [ "par" ];
-          typescript = [
-            "prettierd"
-            "prettier"
-          ];
-          typescriptreact = [ "prettier" ];
-          yaml = [
-            "prettierd"
-            "prettier"
-          ];
-        }
-        // (mkIf ls.lua.enable {
-          lua = [ "stylua" ];
-        })
-        // (mkIf ls.nix.enable {
-          nix = [ "nixfmt" ];
-        });
-
-        formatters = {
-          asmfmt = {
-            command = "${lib.getExe pkgs.asmfmt}";
-            stdin = true;
-          };
-          astyle = {
-            command = "${lib.getExe pkgs.astyle}";
-          };
-
-          cmake-format = {
-            command = "${lib.getExe pkgs.cmake-format}";
-          };
-
-          gofumpt = {
-            command = "${lib.getExe pkgs.gofumpt}";
-          };
-
-          golines = {
-            command = "${lib.getExe' pkgs.golines "golines"}";
-          };
-
-          goimports = {
-            command = "${lib.getExe' pkgs.gotools "goimports"}";
-          };
-
-          isort = {
-            command = "${lib.getExe pkgs.isort}";
-          };
-
-          par = {
-            command = "${lib.getExe pkgs.par}";
-            args = [ "80" ];
-            stdin = true;
-          };
-
-          prettier = {
-            command = "${lib.getExe pkgs.nodePackages.prettier}";
-          };
-
-          prettierd = {
-            command = "${lib.getExe pkgs.prettierd}";
-          };
-
-          ruff = {
-            command = "${lib.getExe pkgs.ruff}";
-          };
-
-          rustfmt = {
-            command = "${lib.getExe pkgs.rustfmt}";
-          };
-
-          shfmt = {
-            command = "${lib.getExe pkgs.shfmt}";
-          };
-        }
-        // (mkIf ls.lua.enable {
-          stylua = {
-            command = "${lib.getExe pkgs.stylua}";
-            args = [
-              "--search-parent-directories"
-              "--stdin-filepath"
-              "$FILENAME"
-              "--"
-              "-"
-            ];
-            stdin = true;
-          };
-        })
-        // (mkIf ls.nix.enable {
-          nixfmt = {
-            command = "${lib.getExe pkgs.nixfmt}";
-          };
-        });
+        # Plain text is not a Language; it is formatted for everyone.
+        formatters_by_ft.text = [ "par" ];
+        formatters.par = {
+          command = lib.getExe pkgs.par;
+          args = [ "80" ];
+          stdin = true;
+        };
       };
     };
-    render-markdown.enable = true;
   };
 
   keymaps = [
@@ -229,15 +100,6 @@ in
       options = {
         silent = true;
         desc = "toggle format-on-save globally";
-      };
-    }
-    {
-      key = "<leader>fr";
-      mode = "n";
-      action = "<cmd>RenderMarkdown toggle<CR>";
-      options = {
-        silent = true;
-        desc = "render markdown toggle";
       };
     }
   ];
@@ -297,7 +159,6 @@ in
       		{ "<leader>ff", icon = "󰉢 ", desc = "format with conform", },
       		{ "<leader>ft", icon = "󰔡 ", desc = "toggle format on-save" },
       		{ "<leader>fT", icon = "󰔡 ", desc = "toggle format on-save globally" },
-      		{ "<leader>fr", icon = " ", desc = "render markdown toggle", },
       		{ "<leader>fw", icon = "󰈈 ", desc = "whitespace show" },
       	})
       end

@@ -1,0 +1,109 @@
+# Checks: `nix flake check` on every push and pull request, natively on each
+# supported system. This is the fast gate: every configuration evaluates,
+# builds and starts Neovim cleanly, each Language works on its own, and the
+# closure with every Language disabled contains no heavy toolchains.
+#
+# Functional Tests (does each Language's tooling actually work?) run in
+# functional.yml. Modelled on nix-slop-dev's pr-checks.yml.
+name: checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  # Cancel superseded PR runs only. A run on main is the project's status
+  # (badges), so it must never be cut short.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  flake-check:
+    name: nix flake check (${{ matrix.system }})
+    runs-on: ${{ matrix.runs-on }}
+    # id-token lets FlakeHub Cache sign in as this repository.
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runs-on: ubuntu-latest
+          - system: aarch64-linux
+            runs-on: ubuntu-24.04-arm
+          - system: aarch64-darwin
+            runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # GitHub's Linux runners start with ~20-30 GB free; the `full`
+      # configuration's toolchains need more. Remove preinstalled toolchains
+      # we never use. Runs before Nix because the store is on this disk.
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+
+      # Determinate Nix has flakes on by default, and FlakeHub Cache needs it:
+      # it signs in to FlakeHub with this job's GitHub identity token.
+      - uses: DeterminateSystems/determinate-nix-action@d7938fe2aac02e4b32c5bbe01c7d508b2479ecdb # v3.26.0
+
+      # Every build result is pushed to FlakeHub Cache and fetched from it
+      # by later runs, on every branch and system. It doesn't count toward
+      # GitHub's 10 GiB Actions cache limit, which used to make the three
+      # systems' caches evict each other.
+      - uses: DeterminateSystems/flakehub-cache-action@b3880bad5943bf8b201424119330c1af68998888 # v3.26.0
+
+      - name: nix flake check
+        run: nix flake check -L --keep-going
+
+      # `nix flake check` only builds the checks, which use the inner Neovim.
+      # Build the packages too, so `fh fetch` can find them in the cache.
+      - name: Build packages for the cache
+        run: nix build -L --no-link .#default .#full
+
+      # Matrix legs aren't individually visible through `needs`, so each leg
+      # uploads its own result for the badges job.
+      - name: Record status
+        if: always()
+        run: printf '%s' '${{ job.status }}' > "${{ matrix.system }}.status"
+      - name: Upload status
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-status-${{ matrix.system }}
+          path: ${{ matrix.system }}.status
+          retention-days: 1
+
+  badges:
+    name: status badges
+    needs: [flake-check]
+    # Only main's results are the project's status; a branch run must not
+    # overwrite them.
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: checks-status-*
+          path: status
+          merge-multiple: true
+      - name: Publish badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash ci/publish-badges.sh checks status

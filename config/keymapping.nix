@@ -141,7 +141,7 @@ in
     	normal mode menu.
   */
   # Create define which-key as available for the rest of the config
-  extraConfigLuaPre = (
+  extraConfigLuaPre =
     if config.plugins.which-key.enable then # lua
       ''
         local wk_available, wk = pcall(require, "which-key")
@@ -150,8 +150,7 @@ in
     else
       ''
         local wk_available = false
-      ''
-  );
+      '';
 
   plugins = {
     snacks = {

@@ -1,0 +1,108 @@
+# Functional Tests: does each Language's tooling actually work against real
+# files? For every Language, a headless Neovim with only that Language enabled
+# checks its Grammar, LSP diagnostics, Formatter output and Linter
+# diagnostics, as described by tests/functional/languages/<name>/spec.nix.
+#
+# Runs on pull requests (make the three jobs required checks in branch
+# protection so a failure blocks merging), on pushes to main, nightly and on
+# manual dispatch. The nightly run matters because main tracks
+# nixos-unstable: an upstream change can break a Language without any change
+# here.
+name: functional
+
+on:
+  pull_request:
+  push:
+    branches: [main, nixos-26.11]
+  schedule:
+    # Nightly at 06:00 UTC, against main.
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: functional-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  functional:
+    name: functional tests (${{ matrix.system }})
+    runs-on: ${{ matrix.runs-on }}
+    # id-token lets FlakeHub Cache sign in as this repository.
+    permissions:
+      id-token: write
+      contents: read
+    # A hung language server should fail fast instead of using up the
+    # default six-hour job limit.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runs-on: ubuntu-latest
+          - system: aarch64-linux
+            runs-on: ubuntu-24.04-arm
+          - system: aarch64-darwin
+            runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+
+      # Determinate Nix has flakes on by default, and FlakeHub Cache needs it:
+      # it signs in to FlakeHub with this job's GitHub identity token.
+      - uses: DeterminateSystems/determinate-nix-action@d7938fe2aac02e4b32c5bbe01c7d508b2479ecdb # v3.26.0
+
+      # Every build result is pushed to FlakeHub Cache and fetched from it
+      # by later runs, on every branch and system. It doesn't count toward
+      # GitHub's 10 GiB Actions cache limit, which used to make the three
+      # systems' caches evict each other.
+      - uses: DeterminateSystems/flakehub-cache-action@b3880bad5943bf8b201424119330c1af68998888 # v3.26.0
+
+      # --keep-going runs every Language even when one fails, so a single run
+      # reports all broken Languages. Each test's log lists PASS/FAIL per
+      # Component, with what was expected and what was actually seen.
+      - name: Functional tests
+        run: nix build -L --keep-going --no-link ".#functionalTests.${{ matrix.system }}.all"
+
+      - name: Record status
+        if: always()
+        run: printf '%s' '${{ job.status }}' > "${{ matrix.system }}.status"
+      - name: Upload status
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: functional-status-${{ matrix.system }}
+          path: ${{ matrix.system }}.status
+          retention-days: 1
+
+  badges:
+    name: status badges
+    needs: [functional]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: functional-status-*
+          path: status
+          merge-multiple: true
+      - name: Publish badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash ci/publish-badges.sh functional status

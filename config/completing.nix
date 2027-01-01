@@ -1,14 +1,6 @@
 # All configuration related to completing code/text
 
-{
-  config,
-  lib,
-  ...
-}:
-let
-  ls = config.language_support;
-  enableIf = cond: cfg: lib.mkIf cond cfg;
-in
+{ config, ... }:
 {
   plugins = {
     blink-cmp = {
@@ -46,9 +38,7 @@ in
         };
       };
     };
-    luasnip = enableIf ls.lua.enable {
-      enable = true;
-    };
+    luasnip.enable = true;
     friendly-snippets.enable = true;
     lspkind.enable = true;
     nvim-autopairs = {
@@ -56,23 +46,6 @@ in
       settings = {
         check_ts = true;
       };
-      luaConfig.post = # lua
-        ''
-          local npairs = require("nvim-autopairs")
-          local Rule = require("nvim-autopairs.rule")
-          -- Auto terminate Nix assigments with ;			
-          npairs.add_rules({
-          	Rule("= {", " };", "nix")
-          			:use_key("{"),
-          	Rule("={", "};", "nix")
-          			:use_key("{"),
-
-          	Rule("= [", " ];", "nix")
-          			:use_key("["),
-          	Rule("=[", "];", "nix")
-          			:use_key("["),
-          })
-        '';
     };
     vim-dadbod-completion.enable = config.plugins.vim-dadbod.enable; # Dependency
     vim-dadbod-ui.enable = config.plugins.vim-dadbod.enable; # Dependency

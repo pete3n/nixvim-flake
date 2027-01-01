@@ -1,0 +1,42 @@
+name: "Publish tags to FlakeHub"
+on:
+  push:
+    tags:
+      - "v?[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to publish, for example v0.1.0. It must already exist."
+        type: "string"
+        required: true
+jobs:
+  flakehub-publish:
+    runs-on: "ubuntu-latest"
+    # A publish normally takes a few minutes. Without a limit, a hung push
+    # holds a runner for GitHub's six-hour default.
+    timeout-minutes: 30
+    permissions:
+      id-token: "write"
+      contents: "read"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: "${{ (inputs.tag != null) && format('refs/tags/{0}', inputs.tag) || '' }}"
+      - uses: DeterminateSystems/determinate-nix-action@d7938fe2aac02e4b32c5bbe01c7d508b2479ecdb # v3.26.0
+      - uses: DeterminateSystems/flakehub-push@e001ee821cdb763ef120c01f1048bfb2f938bb9c # v7
+        with:
+          visibility: "public"
+          name: "pete3n/nixvim-flake"
+          tag: "${{ inputs.tag }}"
+          include-output-paths: true
+          # The pin above fixes only the action's wrapper. The wrapper then
+          # downloads the flakehub-push program itself, from their main
+          # branch unless told otherwise. Take the program built from the
+          # same commit as the action, so both halves stay at the version we
+          # chose. (source-tag "v7" does not work: no program is stored
+          # under that tag.) Update this together with the action's SHA.
+          source-revision: "e001ee821cdb763ef120c01f1048bfb2f938bb9c"
+          # Info level printed nothing during the v0.3.0 hang; debug shows
+          # which stage it reached.
+          log-directives: "flakehub_push=debug"

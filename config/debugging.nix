@@ -1,5 +1,6 @@
-# All configuration related to debugging code
-# TODO: Per-language configuration, with top-level language option config
+# All configuration related to debugging that applies to every Language.
+# Each Language's adapters, configurations and debugger packages live in
+# ./languages/<name>.nix behind its debug.enable option.
 {
   pkgs,
   lib,
@@ -7,39 +8,17 @@
   ...
 }:
 let
-  ls = config.language_support;
+  # The DAP plugins are only worth installing when some Language uses them.
+  anyDebug = config.language_support.activeDebuggers != [ ];
 in
 {
-  extraPackages =
-    (with pkgs; [
-      bashdb
-      delve
-      libgcc
-      go
-      lldb
-      vscode-extensions.vadimcn.vscode-lldb
-      llvmPackages.bintools-unwrapped
-    ])
-    ++ lib.optionals ls.python.enable ls.python.debugPkgs
-    ++ (
-      if pkgs.stdenv.hostPlatform.isDarwin then
-        [ ]
-      else
-        [
-          pkgs.gdb
-          pkgs.rr
-        ]
-    ); # gdb and rr not supported on Darwin
+  extraPlugins = lib.optionals anyDebug [ pkgs.vimPlugins.nvim-nio ];
 
-  extraPlugins = [ pkgs.vimPlugins.nvim-nio ];
-
-  plugins.rustaceanvim.settings.dap.autoloadConfigurations = true;
-
-  plugins.dap.enable = true;
-  plugins.dap-ui.enable = true;
-  plugins.dap-virtual-text.enable = true;
-  plugins.dap-go.enable = true;
-  plugins.dap-python.enable = true;
+  plugins = {
+    dap.enable = anyDebug;
+    dap-ui.enable = anyDebug;
+    dap-virtual-text.enable = anyDebug;
+  };
 
   keymaps = lib.concatLists [
     (lib.optionals config.plugins.dap.enable [
@@ -170,26 +149,6 @@ in
         };
       }
     ])
-    (lib.optionals config.plugins.dap-go.enable [
-      {
-        key = "<leader>dgt";
-        mode = "n";
-        action = "<cmd>lua require'dap-go'.debug_test()<CR>";
-        options = {
-          silent = true;
-          desc = "go debug test";
-        };
-      }
-      {
-        key = "<leader>dgl";
-        mode = "n";
-        action = "<cmd>lua require'dap-go'.debug_last()<CR>";
-        options = {
-          silent = true;
-          desc = "go debug last";
-        };
-      }
-    ])
     (lib.optionals config.plugins.dap-ui.enable [
       {
         key = "<leader>du";
@@ -230,7 +189,8 @@ in
     ])
   ];
 
-  extraConfigLuaPost = # lua
+  extraConfigLuaPost = lib.mkIf anyDebug (
+    # lua
     ''
       -- Conditional configuration for dap and dapui
       local dap_deps = pcall(function()
@@ -242,18 +202,6 @@ in
       	local dapui = require("dapui")
 
       	dap.set_log_level('DEBUG')
-
-      	dap.adapters.lldb = {
-      		type = 'executable',
-      		command = 'lldb-dap',
-      		name = 'lldb'
-      	}
-
-      	dap.adapters.gdb = {
-      		type = "executable",
-      		command = "gdb",
-      		args = { "-i", "dap" }
-      	}
 
       	dap.listeners.before.attach.dapui_config = function()
       		dapui.open()
@@ -268,44 +216,6 @@ in
       		dapui.close()
       	end
 
-      	dap.configurations.c = {
-      		{
-      			name = "Launch",
-      			type = "gdb",
-      			request = "launch",
-      			program = function()
-      				return vim.fn.input('Path of the executable: ', vim.fn.getcwd() .. '/', 'file')
-      			end,
-      			cwd = "''${workspaceFolder}",
-      		},
-      	}
-
-      	--dap.configurations.rust = {
-      	--	{
-      	--		name = "Launch (LLDB)",
-      	--		type = "lldb",
-      	--		request = "launch",
-      	--		program = function()
-      	--			return vim.fn.input('Path of the executable: ', vim.fn.getcwd() .. '/', 'file')
-      	--		end,
-      	--		cwd = "''${workspaceFolder}",
-      	--		stopOnEntry = false;
-      	--	},
-      	--}
-
-      	dap.configurations.zig = {
-      		{
-      			name = 'Launch',
-      			type = 'lldb',
-      			request = 'launch',
-      			program = function()
-      				return vim.fn.input('Root path of executable: ', vim.fn.getcwd() .. '/', 'file')
-      			end,
-      			cwd = "''${workspaceFolder}",
-      			stopOnEntry = false,
-      			args = {},
-      		},
-      	}
       	-- Conditionally map telescope dap extension keys					
       	if pcall(require, "telescope") then
       		local telescope = require("telescope")
@@ -380,9 +290,9 @@ in
       	if wk_available then
       		wk.add({
       			{ "<leader>d", group = "debugging", icon = "󰃤 " },
-      			{ "<leader>dg", group = "go", icon = " " },
       		})
       	end
       end
-    '';
+    ''
+  );
 }
