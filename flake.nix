@@ -2,16 +2,14 @@
   description = "A cross-platform NixVim flake with package, dev-shell, and Docker image outputs";
 
   inputs = {
-    nixvim.url = "github:nix-community/nixvim/nixos-26.11";
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
-    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixvim.url = "github:nix-community/nixvim/main";
+    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      nixpkgs-unstable,
       nixvim,
     }:
     let
@@ -35,24 +33,19 @@
         })
 
         (_final: _prev: {
-          inherit (nixpkgs-unstable.legacyPackages.${system}) mbake;
+          inherit (nixpkgs.legacyPackages.${system}) mbake;
         })
 
         # LLDB 23 always signs its macOS binary with `xcrun codesign`, but the
         # Nix build has no codesign tool. Give it the one from sigtool.
-        # Older versions are left alone, so they still come from the binary cache.
         # TODO: Remove once nixpkgs has https://github.com/NixOS/nixpkgs/pull/567008
         (
           final: prev:
           nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-darwin" system) {
-            lldb =
-              if nixpkgs.lib.versionAtLeast (nixpkgs.lib.getVersion prev.lldb) "23" then
-                prev.lldb.overrideAttrs (oldAttrs: {
-                  nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ final.darwin.sigtool ];
-                  cmakeFlags = (oldAttrs.cmakeFlags or [ ]) ++ [ "-DCMAKE_CODESIGN=codesign" ];
-                })
-              else
-                prev.lldb;
+            lldb = prev.lldb.overrideAttrs (oldAttrs: {
+              nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ final.darwin.sigtool ];
+              cmakeFlags = (oldAttrs.cmakeFlags or [ ]) ++ [ "-DCMAKE_CODESIGN=codesign" ];
+            });
           }
         )
       ]);
@@ -115,7 +108,7 @@
           # The container is meant to work out of the box, so it ships `full`.
           dockerImage = pkgs.dockerTools.buildImage {
             name = "nixvim-dev-container";
-            tag = "v26.11";
+            tag = "unstable";
             copyToRoot = pkgs.buildEnv {
               name = "nixvim-docker-root";
               paths = [
@@ -146,7 +139,7 @@
         in
         {
           default = pkgs.mkShell {
-            name = "Pete3n Nixvim v26.11";
+            name = "Pete3n Nixvim v0.3.1";
 
             buildInputs = with pkgs; [
               lua-language-server
