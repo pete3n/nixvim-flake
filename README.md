@@ -11,9 +11,9 @@ with Neovim fully configured with LSPs, linters, formatters, debuggers, styling,
 and popular navigation plugins. It supports a number of languages which can be
 enabled or disabled individually (see [Choosing languages](#choosing-packaged-languages)).
 
-## Status: currently tracking nixpkgs unstable (27.05)
+## Status: this branch tracks NixOS 26.11 (stable)
 
-Status of the latest CI run on `main`:\
+Status of the latest CI run on `main`, which tracks nixpkgs unstable:\
 **Checks** confirm every configuration builds and starts cleanly.\
 **Functional** tests confirm each language's server, formatter, linter, grammar
 and debugger function on sample files.
@@ -39,16 +39,16 @@ in CI.
 
 ## Setup
 
-Include the rolling releases as a flake input with:
+Include this stable branch as a flake input with:
 
 ```nix
 {
   inputs = {
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixvim = {
-      url = "github:pete3n/nixvim-flake?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      url = "github:pete3n/nixvim-flake?ref=nixos-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
@@ -58,7 +58,8 @@ Include the rolling releases as a flake input with:
 }
 ```
 
-Or published releases from Determinate's Flakehub:
+Published releases on Determinate's FlakeHub are built from `main` and track
+nixpkgs unstable, not this branch:
 [![FlakeHub](https://img.shields.io/endpoint?url=https://flakehub.com/f/pete3n/nixvim-flake/badge)](https://flakehub.com/flake/pete3n/nixvim-flake)
 
 ```nix
@@ -173,11 +174,11 @@ The flake provides two pre-configured packages:
 # Example flake.nix with Nixvim
 {
   inputs = {
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixvim = {
-      url = "github:pete3n/nixvim-flake?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      url = "github:pete3n/nixvim-flake?ref=nixos-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
   outputs =
