@@ -13,7 +13,7 @@ name: functional
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, nixos-26.11]
   schedule:
     # Nightly at 06:00 UTC, against main.
     - cron: '0 6 * * *'
