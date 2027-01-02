@@ -4,6 +4,16 @@ All notable changes to this flake are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Unreleased Changed
+
+- YAML: yamllint no longer warns about a missing `---`, the `on:` key in
+  GitHub workflows, or the brace and comment spacing prettier produces. Lines
+  may be 120 columns long, and longer ones are a warning instead of an error.
+  A project's own yamllint config, found from the file's folder upward, or
+  your user-wide one replaces these defaults.
+
 ## [0.3.1] - 25-Dec-2026
 
 ### 0.3.1 Fixed

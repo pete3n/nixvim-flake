@@ -13,7 +13,16 @@
   };
   lint = {
     linter = "yamllint";
-    fixture = "check/no_start.yaml";
-    message = "missing document start";
+    fixture = "check/workflow.yaml";
+    message = "duplication of key";
+    # The fixture is otherwise ordinary YAML as prettier writes it, so these
+    # must stay quiet (see yamllintDefaults in yaml.nix).
+    absentMessage = [
+      "missing document start"
+      "line too long"
+      "truthy value"
+      "too many spaces inside braces"
+      "too few spaces before comment"
+    ];
   };
 }
