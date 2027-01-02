@@ -1,0 +1,9 @@
+on: push # one space before this comment
+env: { LANGUAGE: en }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: nix build --print-build-logs --keep-going --no-link .#default .#full
+      - name: first
+        name: second
